@@ -8,11 +8,7 @@ if (!defined('ABSPATH')) {
  *
  * 可选：过滤器 wanyesea_ai_github_updater_config、WANYESEA_AI_GITHUB_TOKEN（私有仓库 / 提高 API 限额）。
  */
-<<<<<<< HEAD
 final class WanYesea_AI_Github_Updater {
-=======
-final class Wanyesea_AI_Github_Updater {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     const DEFAULT_REPO     = 'li1023qwq/WanYesea-AI';
     const CACHE_KEY       = 'wanyesea_ai_latest_release';
@@ -28,11 +24,7 @@ final class Wanyesea_AI_Github_Updater {
 
         add_filter('pre_set_site_transient_update_plugins', array(__CLASS__, 'filter_update_transient'));
         add_filter('plugins_api', array(__CLASS__, 'filter_plugin_info'), 10, 3);
-<<<<<<< HEAD
         add_filter('plugin_action_links_' . wanyesea_ai_plugin_basename(), array(__CLASS__, 'plugin_action_links'));
-=======
-        add_filter('plugin_action_links_' . plugin_basename(WanYesea_AI_path . 'index.php'), array(__CLASS__, 'plugin_action_links'));
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         add_action('admin_post_wanyesea_ai_check_github_update', array(__CLASS__, 'handle_check_update'));
         add_action('admin_notices', array(__CLASS__, 'render_admin_notice'));
     }
@@ -84,11 +76,7 @@ final class Wanyesea_AI_Github_Updater {
         if (!$release) {
             return null;
         }
-<<<<<<< HEAD
         if (version_compare($release['version'], WanYesea_AI_Config::get_version(), '<=')) {
-=======
-        if (version_compare($release['version'], Wanyesea_AI_Config::get_version(), '<=')) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             return null;
         }
         return $release;
@@ -112,11 +100,7 @@ final class Wanyesea_AI_Github_Updater {
      */
     public static function get_status_panel_html() {
         $cfg     = self::config();
-<<<<<<< HEAD
         $current = WanYesea_AI_Config::get_version();
-=======
-        $current = Wanyesea_AI_Config::get_version();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         $release = self::get_release();
         $check   = wp_nonce_url(
             admin_url('admin-post.php?action=wanyesea_ai_check_github_update'),
@@ -189,13 +173,8 @@ final class Wanyesea_AI_Github_Updater {
         }
 
         $release     = self::get_release();
-<<<<<<< HEAD
         $plugin_file = wanyesea_ai_plugin_basename();
         $current     = WanYesea_AI_Config::get_version();
-=======
-        $plugin_file = plugin_basename(WanYesea_AI_path . 'index.php');
-        $current     = Wanyesea_AI_Config::get_version();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
         if (!$release || version_compare($release['version'], $current, '<=')) {
             if (!isset($transient->no_update) || !is_array($transient->no_update)) {
@@ -217,17 +196,10 @@ final class Wanyesea_AI_Github_Updater {
             return $result;
         }
 
-<<<<<<< HEAD
         $release = self::get_release() ?: array('version' => WanYesea_AI_Config::get_version(), 'body' => '');
         $info    = self::build_update_object($release);
         $info->sections = array(
             'description' => WanYesea_AI_Config::get_description(),
-=======
-        $release = self::get_release() ?: array('version' => Wanyesea_AI_Config::get_version(), 'body' => '');
-        $info    = self::build_update_object($release);
-        $info->sections = array(
-            'description' => Wanyesea_AI_Config::get_description(),
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             'changelog'   => self::format_changelog((string) ($release['body'] ?? '')),
         );
         return $info;
@@ -270,15 +242,11 @@ final class Wanyesea_AI_Github_Updater {
         }
 
         set_transient(self::ADMIN_NOTICE_KEY, $message, 60);
-<<<<<<< HEAD
         $url = admin_url('admin.php?page=' . WANYESEA_AI_SLUG . '&tab=log');
         if (function_exists('wanyesea_ai_admin_redirect')) {
             wanyesea_ai_admin_redirect($url);
         }
         wp_safe_redirect($url);
-=======
-        wp_safe_redirect(admin_url('admin.php?page=WanYesea_AI#tab=更新日志'));
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         exit;
     }
 
@@ -314,7 +282,6 @@ final class Wanyesea_AI_Github_Updater {
         $cfg = self::config();
         $obj = new stdClass();
         $obj->slug          = self::slug();
-<<<<<<< HEAD
         $obj->plugin        = wanyesea_ai_plugin_basename();
         $obj->new_version   = (string) ($release['version'] ?? WanYesea_AI_Config::get_version());
         $obj->url           = (string) ($release['homepage'] ?? $cfg['releases_url']);
@@ -323,16 +290,6 @@ final class Wanyesea_AI_Github_Updater {
         $obj->requires      = WanYesea_AI_Config::get_requires_wp() !== '' ? WanYesea_AI_Config::get_requires_wp() : '7.0';
         $obj->requires_php  = WanYesea_AI_Config::get_requires_php() !== '' ? WanYesea_AI_Config::get_requires_php() : '7.4';
         $obj->name          = WanYesea_AI_Config::get_name();
-=======
-        $obj->plugin        = plugin_basename(WanYesea_AI_path . 'index.php');
-        $obj->new_version   = (string) ($release['version'] ?? Wanyesea_AI_Config::get_version());
-        $obj->url           = (string) ($release['homepage'] ?? $cfg['releases_url']);
-        $obj->package       = (string) ($release['package'] ?? '');
-        $obj->tested        = '7.0';
-        $obj->requires      = Wanyesea_AI_Config::get_requires_wp() !== '' ? Wanyesea_AI_Config::get_requires_wp() : '7.0';
-        $obj->requires_php  = Wanyesea_AI_Config::get_requires_php() !== '' ? Wanyesea_AI_Config::get_requires_php() : '7.4';
-        $obj->name          = Wanyesea_AI_Config::get_name();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         $obj->homepage      = $cfg['releases_url'];
         $obj->last_updated  = (string) ($release['published_at'] ?? '');
         return $obj;
@@ -358,11 +315,7 @@ final class Wanyesea_AI_Github_Updater {
         $cfg      = self::config();
         $headers  = array(
             'Accept'     => 'application/vnd.github+json',
-<<<<<<< HEAD
             'User-Agent' => 'wanyesea-ai/' . WanYesea_AI_Config::get_version(),
-=======
-            'User-Agent' => 'wanyesea-ai/' . Wanyesea_AI_Config::get_version(),
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         );
         if ($cfg['token'] !== '') {
             $headers['Authorization'] = 'Bearer ' . $cfg['token'];
@@ -498,16 +451,8 @@ final class Wanyesea_AI_Github_Updater {
     }
 
     private static function slug() {
-<<<<<<< HEAD
         return dirname(wanyesea_ai_plugin_basename());
     }
 }
 
 add_action('plugins_loaded', array('WanYesea_AI_Github_Updater', 'boot'), 12);
-=======
-        return dirname(plugin_basename(WanYesea_AI_path . 'index.php'));
-    }
-}
-
-add_action('plugins_loaded', array('Wanyesea_AI_Github_Updater', 'boot'), 12);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9

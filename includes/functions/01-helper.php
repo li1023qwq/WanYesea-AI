@@ -39,17 +39,10 @@ function wanyesea_ai_resolve_env_api_key($provider_id) {
         return '';
     }
 
-<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Gateway_Settings', false)
         && WanYesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
         $constant = WanYesea_AI_Gateway_Settings::env_constant_name(
             WanYesea_AI_Gateway_Settings::slot_id_for_provider_id($provider_id)
-=======
-    if (class_exists('Wanyesea_AI_Gateway_Settings', false)
-        && Wanyesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
-        $constant = Wanyesea_AI_Gateway_Settings::env_constant_name(
-            Wanyesea_AI_Gateway_Settings::slot_id_for_provider_id($provider_id)
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         );
     } else {
         $constant = 'WANYESEA_AI_' . strtoupper(str_replace('-', '_', $provider_id)) . '_API_KEY';

@@ -18,11 +18,7 @@ function wanyesea_ai_rebind_openai_provider_runtime_auth() {
     if (!function_exists('wanyesea_ai_relay_is_provider_active') || !wanyesea_ai_relay_is_provider_active('openai')) {
         return;
     }
-<<<<<<< HEAD
     if (!class_exists(AiClient::class) || !class_exists('WanYesea_AI_Relay_OpenAi_Provider')) {
-=======
-    if (!class_exists(AiClient::class) || !class_exists('Wanyesea_AI_Relay_OpenAi_Provider')) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return;
     }
 
@@ -37,20 +33,12 @@ function wanyesea_ai_rebind_openai_provider_runtime_auth() {
             return;
         }
 
-<<<<<<< HEAD
         $directory = WanYesea_AI_Relay_OpenAi_Provider::modelMetadataDirectory();
-=======
-        $directory = Wanyesea_AI_Relay_OpenAi_Provider::modelMetadataDirectory();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if ($directory instanceof \WordPress\AiClient\Providers\Http\Contracts\WithRequestAuthenticationInterface) {
             $directory->setRequestAuthentication($auth);
         }
 
-<<<<<<< HEAD
         $availability = WanYesea_AI_Relay_OpenAi_Provider::availability();
-=======
-        $availability = Wanyesea_AI_Relay_OpenAi_Provider::availability();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if ($availability instanceof \WordPress\AiClient\Providers\Http\Contracts\WithRequestAuthenticationInterface) {
             $availability->setRequestAuthentication($auth);
         }
@@ -66,13 +54,8 @@ function wanyesea_ai_reinject_ai_client_auth() {
     if (function_exists('wanyesea_ai_inject_custom_provider_auth')) {
         wanyesea_ai_inject_custom_provider_auth();
     }
-<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Connectors')) {
         WanYesea_AI_Connectors::inject_ai_client_auth();
-=======
-    if (class_exists('Wanyesea_AI_Connectors')) {
-        Wanyesea_AI_Connectors::inject_ai_client_auth();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
     if (function_exists('wanyesea_ai_inject_gateway_provider_auth')) {
         wanyesea_ai_inject_gateway_provider_auth();
@@ -93,13 +76,8 @@ function wanyesea_ai_ensure_ai_client_auth() {
         if (function_exists('wanyesea_ai_inject_custom_provider_auth')) {
             wanyesea_ai_inject_custom_provider_auth();
         }
-<<<<<<< HEAD
         if (class_exists('WanYesea_AI_Connectors')) {
             WanYesea_AI_Connectors::inject_ai_client_auth();
-=======
-        if (class_exists('Wanyesea_AI_Connectors')) {
-            Wanyesea_AI_Connectors::inject_ai_client_auth();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         }
         if (function_exists('wanyesea_ai_inject_gateway_provider_auth')) {
             wanyesea_ai_inject_gateway_provider_auth();
@@ -414,11 +392,7 @@ function wanyesea_ai_get_primary_configured_image_provider_for_flow() {
 function wanyesea_ai_get_relay_active_image_provider_ids() {
     $ids = array();
 
-<<<<<<< HEAD
     if (!class_exists('WanYesea_AI_Relay') || !WanYesea_AI_Relay::is_enabled()) {
-=======
-    if (!class_exists('Wanyesea_AI_Relay') || !Wanyesea_AI_Relay::is_enabled()) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return $ids;
     }
 
@@ -426,11 +400,7 @@ function wanyesea_ai_get_relay_active_image_provider_ids() {
         if (!wanyesea_ai_switcher_on('relay_' . $provider_id . '_enabled', false)) {
             continue;
         }
-<<<<<<< HEAD
         if (WanYesea_AI_Relay::get_provider_base_url($provider_id) === '') {
-=======
-        if (Wanyesea_AI_Relay::get_provider_base_url($provider_id) === '') {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             continue;
         }
         if (wanyesea_ai_get_connector_api_key_resolved($provider_id) === '') {
@@ -451,13 +421,8 @@ function wanyesea_ai_provider_probe_host_allowlist($provider_id) {
 
     if (function_exists('wanyesea_ai_is_custom_connect_provider')
         && wanyesea_ai_is_custom_connect_provider($provider_id)
-<<<<<<< HEAD
         && class_exists('WanYesea_AI_Custom_Connectors')) {
         $base = WanYesea_AI_Custom_Connectors::get_official_base_url($provider_id);
-=======
-        && class_exists('Wanyesea_AI_Custom_Connectors')) {
-        $base = Wanyesea_AI_Custom_Connectors::get_official_base_url($provider_id);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         $host = is_string($base) ? wp_parse_url($base, PHP_URL_HOST) : '';
         if (is_string($host) && $host !== '') {
             $hosts[] = strtolower($host);
@@ -468,26 +433,16 @@ function wanyesea_ai_provider_probe_host_allowlist($provider_id) {
         $hosts = array('api.openai.com', 'openai.com');
     }
 
-<<<<<<< HEAD
     if (WanYesea_AI_Relay::is_enabled() && wanyesea_ai_switcher_on('relay_' . $provider_id . '_enabled', false)) {
         $relay_url  = WanYesea_AI_Relay::get_provider_base_url($provider_id);
-=======
-    if (Wanyesea_AI_Relay::is_enabled() && wanyesea_ai_switcher_on('relay_' . $provider_id . '_enabled', false)) {
-        $relay_url  = Wanyesea_AI_Relay::get_provider_base_url($provider_id);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         $relay_host = is_string($relay_url) ? wp_parse_url($relay_url, PHP_URL_HOST) : '';
         if (is_string($relay_host) && $relay_host !== '') {
             $hosts[] = strtolower($relay_host);
         }
     }
 
-<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Relay') && WanYesea_AI_Relay::is_enabled()) {
         $hosts = array_merge($hosts, WanYesea_AI_Relay::relay_hosts());
-=======
-    if (class_exists('Wanyesea_AI_Relay') && Wanyesea_AI_Relay::is_enabled()) {
-        $hosts = array_merge($hosts, Wanyesea_AI_Relay::relay_hosts());
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     return apply_filters('wanyesea_ai_provider_probe_host_allowlist', array_values(array_unique($hosts)), $provider_id);
@@ -607,26 +562,16 @@ function wanyesea_ai_get_editor_flow_models_probe_provider_ids() {
         }
     }
 
-<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Connectors')) {
         foreach (WanYesea_AI_Connectors::provider_ids() as $provider_id) {
-=======
-    if (class_exists('Wanyesea_AI_Connectors')) {
-        foreach (Wanyesea_AI_Connectors::provider_ids() as $provider_id) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             if (wanyesea_ai_get_connector_api_key_resolved($provider_id) !== '') {
                 $ids[] = $provider_id;
             }
         }
     }
 
-<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Custom_Connectors')) {
         foreach (WanYesea_AI_Custom_Connectors::provider_ids() as $provider_id) {
-=======
-    if (class_exists('Wanyesea_AI_Custom_Connectors')) {
-        foreach (Wanyesea_AI_Custom_Connectors::provider_ids() as $provider_id) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             if (wanyesea_ai_get_connector_api_key_resolved($provider_id) !== '') {
                 $ids[] = $provider_id;
             }
@@ -752,11 +697,7 @@ function wanyesea_ai_extend_models_probe_timeout_during_editor_flow($args, $url)
     }
 
     $timeout = 20;
-<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Relay') && WanYesea_AI_Relay::is_enabled()
-=======
-    if (class_exists('Wanyesea_AI_Relay') && Wanyesea_AI_Relay::is_enabled()
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         && wanyesea_ai_get_relay_active_image_provider_ids() !== array()) {
         $timeout = (int) apply_filters('wanyesea_ai_editor_image_flow_relay_models_probe_timeout', 28);
     } else {
@@ -955,13 +896,8 @@ function wanyesea_ai_is_image_only_model_id_for_provider($provider_id, $model_id
         }
     }
 
-<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Custom_Connectors')) {
         $defs = WanYesea_AI_Custom_Connectors::definitions();
-=======
-    if (class_exists('Wanyesea_AI_Custom_Connectors')) {
-        $defs = Wanyesea_AI_Custom_Connectors::definitions();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         $def  = isset($defs[$provider_id]) && is_array($defs[$provider_id]) ? $defs[$provider_id] : array();
         if (!empty($def['preferred_image_model_hint'])
             && strtolower(trim((string) $def['preferred_image_model_hint'])) === $model_id) {
@@ -1075,13 +1011,8 @@ function wanyesea_ai_prime_registry_for_image_prompt_ability($ability_name, $inp
 
     $provider_ids = wanyesea_ai_get_configured_image_provider_ids_with_keys();
 
-<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Custom_Connectors')) {
         foreach (WanYesea_AI_Custom_Connectors::provider_ids() as $provider_id) {
-=======
-    if (class_exists('Wanyesea_AI_Custom_Connectors')) {
-        foreach (Wanyesea_AI_Custom_Connectors::provider_ids() as $provider_id) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             if (wanyesea_ai_get_connector_api_key_resolved($provider_id) === '') {
                 continue;
             }
@@ -1241,13 +1172,8 @@ function wanyesea_ai_limit_text_models_during_editor_image_flow($preferred_model
             continue;
         }
         $hint_pairs = array();
-<<<<<<< HEAD
         if (class_exists('WanYesea_AI_Custom_Connectors')) {
             $defs = WanYesea_AI_Custom_Connectors::definitions();
-=======
-        if (class_exists('Wanyesea_AI_Custom_Connectors')) {
-            $defs = Wanyesea_AI_Custom_Connectors::definitions();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             $def  = isset($defs[$provider_id]) && is_array($defs[$provider_id]) ? $defs[$provider_id] : array();
             $hint = !empty($def['preferred_model_hint']) ? trim((string) $def['preferred_model_hint']) : '';
             if ($hint !== '' && !wanyesea_ai_is_image_only_model_id_for_provider($provider_id, $hint)) {
@@ -1380,21 +1306,12 @@ function wanyesea_ai_get_connector_api_key_resolved($provider_id) {
         }
     }
 
-<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Connectors') && in_array($provider_id, WanYesea_AI_Connectors::provider_ids(), true)) {
         $key = WanYesea_AI_Connectors::get_api_key($provider_id);
         if ($key !== '') {
             return $key;
         }
         $names = WanYesea_AI_Connectors::connector_option_names();
-=======
-    if (class_exists('Wanyesea_AI_Connectors') && in_array($provider_id, Wanyesea_AI_Connectors::provider_ids(), true)) {
-        $key = Wanyesea_AI_Connectors::get_api_key($provider_id);
-        if ($key !== '') {
-            return $key;
-        }
-        $names = Wanyesea_AI_Connectors::connector_option_names();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if (isset($names[$provider_id])) {
             $stored = get_option($names[$provider_id], '');
             if (is_string($stored) && trim($stored) !== '') {
@@ -1514,11 +1431,7 @@ function wanyesea_ai_image_generation_blockers() {
         $blockers[] = '已有厂商通过校验（' . esc_html(implode('、', $configured_ids)) . '），但 WordPress AI 尚未识别出图能力：请到 <a href="' . esc_url(admin_url('options-general.php?page=ai-wp-admin')) . '">设置 → AI</a> 开启图像生成实验，并在开发者模式中选取出图模型（如 <code>sensenova-u1-fast</code>）。若 Generate Image 已可用，可忽略本提示。';
     }
 
-<<<<<<< HEAD
     if (WanYesea_AI_Relay::is_enabled()) {
-=======
-    if (Wanyesea_AI_Relay::is_enabled()) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         foreach ($capable as $provider_id) {
             if ($provider_id === 'sensenova') {
                 continue;
@@ -1526,11 +1439,7 @@ function wanyesea_ai_image_generation_blockers() {
             if (!wanyesea_ai_switcher_on('relay_' . $provider_id . '_enabled', false)) {
                 continue;
             }
-<<<<<<< HEAD
             if (WanYesea_AI_Relay::get_provider_base_url($provider_id) === '') {
-=======
-            if (Wanyesea_AI_Relay::get_provider_base_url($provider_id) === '') {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
                 continue;
             }
             if (!in_array($provider_id, $configured_ids, true)) {
@@ -2407,11 +2316,7 @@ function wanyesea_ai_enqueue_editor_image_flow_script() {
 
     wp_enqueue_script(
         'wanyesea-ai-editor-image-flow',
-<<<<<<< HEAD
         WANYESEA_AI_URL . '/assets/wanyesea-ai-editor-image-flow.js',
-=======
-        WanYesea_AI_url . '/assets/wanyesea-ai-editor-image-flow.js',
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         array('wp-api-fetch'),
         '1.1.2',
         true

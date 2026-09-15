@@ -177,21 +177,12 @@ function wanyesea_ai_custom_provider_text_models_fallback_map($provider_id) {
         return array();
     }
 
-<<<<<<< HEAD
     if (!class_exists('WanYesea_AI_Custom_Connectors')
         || !WanYesea_AI_Custom_Connectors::is_custom_provider($provider_id)) {
         return array();
     }
 
     $defs = WanYesea_AI_Custom_Connectors::definitions();
-=======
-    if (!class_exists('Wanyesea_AI_Custom_Connectors')
-        || !Wanyesea_AI_Custom_Connectors::is_custom_provider($provider_id)) {
-        return array();
-    }
-
-    $defs = Wanyesea_AI_Custom_Connectors::definitions();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     $def  = isset($defs[$provider_id]) && is_array($defs[$provider_id]) ? $defs[$provider_id] : array();
 
     $hint = '';
@@ -246,13 +237,8 @@ function wanyesea_ai_get_text_model_hint_for_provider($provider_id) {
         return '';
     }
 
-<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Custom_Connectors')) {
         $defs = WanYesea_AI_Custom_Connectors::definitions();
-=======
-    if (class_exists('Wanyesea_AI_Custom_Connectors')) {
-        $defs = Wanyesea_AI_Custom_Connectors::definitions();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         $def  = isset($defs[$provider_id]) && is_array($defs[$provider_id]) ? $defs[$provider_id] : array();
         if (!empty($def['preferred_model_hint'])) {
             return trim((string) $def['preferred_model_hint']);
@@ -268,28 +254,16 @@ function wanyesea_ai_get_text_model_hint_for_provider($provider_id) {
 /**
  * 自定义 Connector 的 Provider 类名。
  *
-<<<<<<< HEAD
  * @return class-string<WanYesea_AI_Custom_Api_Provider_Base>|null
-=======
- * @return class-string<Wanyesea_AI_Custom_Api_Provider_Base>|null
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
  */
 function wanyesea_ai_custom_provider_class_for_id($provider_id) {
     $provider_id = sanitize_key((string) $provider_id);
 
-<<<<<<< HEAD
     if (!class_exists('WanYesea_AI_Custom_Ai_Providers')) {
         return null;
     }
 
     foreach (WanYesea_AI_Custom_Ai_Providers::provider_classes() as $class_name) {
-=======
-    if (!class_exists('Wanyesea_AI_Custom_Ai_Providers')) {
-        return null;
-    }
-
-    foreach (Wanyesea_AI_Custom_Ai_Providers::provider_classes() as $class_name) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if (!is_string($class_name) || !class_exists($class_name)) {
             continue;
         }
@@ -317,22 +291,13 @@ function wanyesea_ai_create_custom_text_model_for_id($provider_id, $model_id) {
         return null;
     }
 
-<<<<<<< HEAD
     if (!class_exists('WanYesea_AI_Custom_Connectors')
         || !WanYesea_AI_Custom_Connectors::is_custom_provider($provider_id)) {
-=======
-    if (!class_exists('Wanyesea_AI_Custom_Connectors')
-        || !Wanyesea_AI_Custom_Connectors::is_custom_provider($provider_id)) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return null;
     }
 
     $provider_class = wanyesea_ai_custom_provider_class_for_id($provider_id);
-<<<<<<< HEAD
     if ($provider_class === null || !class_exists('WanYesea_AI_OpenAi_Compatible_Text_Generation_Model')) {
-=======
-    if ($provider_class === null || !class_exists('Wanyesea_AI_OpenAi_Compatible_Text_Generation_Model')) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return null;
     }
 
@@ -349,11 +314,7 @@ function wanyesea_ai_create_custom_text_model_for_id($provider_id, $model_id) {
             $options
         );
 
-<<<<<<< HEAD
         $model = new WanYesea_AI_OpenAi_Compatible_Text_Generation_Model(
-=======
-        $model = new Wanyesea_AI_OpenAi_Compatible_Text_Generation_Model(
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             $metadata,
             $provider_class::metadata(),
             $provider_class
@@ -443,13 +404,8 @@ function wanyesea_ai_get_vision_model_hint_for_provider($provider_id) {
         return '';
     }
 
-<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Custom_Connectors')) {
         $defs = WanYesea_AI_Custom_Connectors::definitions();
-=======
-    if (class_exists('Wanyesea_AI_Custom_Connectors')) {
-        $defs = Wanyesea_AI_Custom_Connectors::definitions();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         $def  = isset($defs[$provider_id]) && is_array($defs[$provider_id]) ? $defs[$provider_id] : array();
         if (!empty($def['preferred_model_hint'])) {
             return trim((string) $def['preferred_model_hint']);
@@ -479,7 +435,6 @@ function wanyesea_ai_openai_compatible_model_supports_text_output($model_data) {
 }
 
 /**
-<<<<<<< HEAD
  * /models 条目是否声明支持图像输入（视觉模型，用于 Alt 文本等场景）。
  *
  * 与 wanyesea_ai_openai_compatible_model_supports_text_output() 成对使用，
@@ -507,30 +462,16 @@ function wanyesea_ai_openai_compatible_model_supports_image_input($model_data) {
  */
 function wanyesea_ai_get_custom_connector_api_key_resolved($provider_id) {
     if (!class_exists('WanYesea_AI_Custom_Connectors')) {
-=======
- * 自定义 Connector 解析后的 API Key（本插件选项 → Connectors 选项）。
- */
-function wanyesea_ai_get_custom_connector_api_key_resolved($provider_id) {
-    if (!class_exists('Wanyesea_AI_Custom_Connectors')) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return '';
     }
 
     $provider_id = sanitize_key((string) $provider_id);
-<<<<<<< HEAD
     $key         = WanYesea_AI_Custom_Connectors::get_api_key($provider_id);
-=======
-    $key         = Wanyesea_AI_Custom_Connectors::get_api_key($provider_id);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     if ($key !== '') {
         return $key;
     }
 
-<<<<<<< HEAD
     $wp_option = WanYesea_AI_Custom_Connectors::wp_option_name($provider_id);
-=======
-    $wp_option = Wanyesea_AI_Custom_Connectors::wp_option_name($provider_id);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     if ($wp_option !== '') {
         $stored = get_option($wp_option, '');
         if (is_string($stored) && trim($stored) !== '') {
@@ -721,11 +662,7 @@ function wanyesea_ai_get_custom_provider_text_model_preferences($provider_id) {
         return array();
     }
 
-<<<<<<< HEAD
     $defs = class_exists('WanYesea_AI_Custom_Connectors') ? WanYesea_AI_Custom_Connectors::definitions() : array();
-=======
-    $defs = class_exists('Wanyesea_AI_Custom_Connectors') ? Wanyesea_AI_Custom_Connectors::definitions() : array();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     $def  = isset($defs[$provider_id]) && is_array($defs[$provider_id]) ? $defs[$provider_id] : array();
 
     $hint = '';
@@ -736,13 +673,8 @@ function wanyesea_ai_get_custom_provider_text_model_preferences($provider_id) {
     }
 
     $endpoint_default = '';
-<<<<<<< HEAD
     if (class_exists('WanYesea_AI_OpenAi_Compatible_Model_Metadata_Directory')) {
         $endpoint_default = WanYesea_AI_OpenAi_Compatible_Model_Metadata_Directory::getLastListedDefaultModelId($provider_id);
-=======
-    if (class_exists('Wanyesea_AI_OpenAi_Compatible_Model_Metadata_Directory')) {
-        $endpoint_default = Wanyesea_AI_OpenAi_Compatible_Model_Metadata_Directory::getLastListedDefaultModelId($provider_id);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     $ranked = wanyesea_ai_rank_custom_text_model_ids($provider_id, $model_ids, $endpoint_default, $hint);
@@ -758,11 +690,7 @@ function wanyesea_ai_get_custom_provider_text_model_preferences($provider_id) {
 /**
  * 解析文本生成 HTTP 超时（须传入 Request，否则 WordPress HTTP 默认 5 秒会触发 cURL 28）。
  *
-<<<<<<< HEAD
  * @param WanYesea_AI_OpenAi_Compatible_Text_Generation_Model $model
-=======
- * @param Wanyesea_AI_OpenAi_Compatible_Text_Generation_Model $model
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
  */
 function wanyesea_ai_resolve_text_request_options($model) {
     $provider_id = '';
@@ -814,31 +742,19 @@ function wanyesea_ai_default_text_request_options($provider_id = '') {
 /**
  * OpenAI 兼容厂商的模型元数据目录（GET /v1/models + chat/completions）。
  */
-<<<<<<< HEAD
 final class WanYesea_AI_OpenAi_Compatible_Model_Metadata_Directory extends AbstractOpenAiCompatibleModelMetadataDirectory {
-=======
-final class Wanyesea_AI_OpenAi_Compatible_Model_Metadata_Directory extends AbstractOpenAiCompatibleModelMetadataDirectory {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     /** @var array<string, string> */
     private static $last_default_model_by_provider = array();
 
-<<<<<<< HEAD
     /** @var class-string<WanYesea_AI_Custom_Api_Provider_Base> */
-=======
-    /** @var class-string<Wanyesea_AI_Custom_Api_Provider_Base> */
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     private $provider_class;
 
     /** @var string */
     private $provider_id;
 
     /**
-<<<<<<< HEAD
      * @param class-string<WanYesea_AI_Custom_Api_Provider_Base> $provider_class
-=======
-     * @param class-string<Wanyesea_AI_Custom_Api_Provider_Base> $provider_class
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
      * @param string                                           $provider_id
      */
     public function __construct($provider_class, $provider_id) {
@@ -970,13 +886,6 @@ final class Wanyesea_AI_OpenAi_Compatible_Model_Metadata_Directory extends Abstr
             CapabilityEnum::textGeneration(),
             CapabilityEnum::chatHistory(),
         );
-<<<<<<< HEAD
-=======
-        $options = wanyesea_ai_openai_compatible_chat_text_model_options(
-            function_exists('wanyesea_ai_openai_compatible_model_supports_image_input')
-                && wanyesea_ai_openai_compatible_model_supports_image_input($model_data)
-        );
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
         $models = array();
         foreach ($items as $model_data) {
@@ -998,7 +907,6 @@ final class Wanyesea_AI_OpenAi_Compatible_Model_Metadata_Directory extends Abstr
                 $endpoint_default = $model_id;
                 self::$last_default_model_by_provider[$this->provider_id] = $model_id;
             }
-<<<<<<< HEAD
             /*
              * 能力集合必须按模型逐个计算：视觉能力取决于该条目是否声明
              * input_modalities 含 image。此前在循环外计算，引用的 $model_data
@@ -1008,8 +916,6 @@ final class Wanyesea_AI_OpenAi_Compatible_Model_Metadata_Directory extends Abstr
                 wanyesea_ai_openai_compatible_model_supports_image_input($model_data)
             );
 
-=======
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             $models[] = new ModelMetadata(
                 $model_id,
                 isset($model_data['name']) ? (string) $model_data['name'] : $model_id,
@@ -1259,7 +1165,6 @@ function wanyesea_ai_prepare_openai_compatible_response_format(
 /**
  * OpenAI 兼容 chat/completions 文本生成模型。
  */
-<<<<<<< HEAD
 final class WanYesea_AI_OpenAi_Compatible_Text_Generation_Model extends AbstractOpenAiCompatibleTextGenerationModel {
 
     /** @var class-string<WanYesea_AI_Custom_Api_Provider_Base> */
@@ -1267,15 +1172,6 @@ final class WanYesea_AI_OpenAi_Compatible_Text_Generation_Model extends Abstract
 
     /**
      * @param class-string<WanYesea_AI_Custom_Api_Provider_Base> $provider_class
-=======
-final class Wanyesea_AI_OpenAi_Compatible_Text_Generation_Model extends AbstractOpenAiCompatibleTextGenerationModel {
-
-    /** @var class-string<Wanyesea_AI_Custom_Api_Provider_Base> */
-    private $provider_class;
-
-    /**
-     * @param class-string<Wanyesea_AI_Custom_Api_Provider_Base> $provider_class
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
      */
     public function __construct($model_metadata, $provider_metadata, $provider_class) {
         parent::__construct($model_metadata, $provider_metadata);
@@ -1408,11 +1304,7 @@ final class Wanyesea_AI_OpenAi_Compatible_Text_Generation_Model extends Abstract
  * 为已配置的自定义 Provider 注入 AI Client 鉴权。
  */
 function wanyesea_ai_inject_custom_provider_auth() {
-<<<<<<< HEAD
     if (!class_exists('WordPress\AiClient\AiClient') || !class_exists('WanYesea_AI_Custom_Connectors')) {
-=======
-    if (!class_exists('WordPress\AiClient\AiClient') || !class_exists('Wanyesea_AI_Custom_Connectors')) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return;
     }
 
@@ -1422,11 +1314,7 @@ function wanyesea_ai_inject_custom_provider_auth() {
         return;
     }
 
-<<<<<<< HEAD
     foreach (WanYesea_AI_Custom_Connectors::provider_ids() as $provider_id) {
-=======
-    foreach (Wanyesea_AI_Custom_Connectors::provider_ids() as $provider_id) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if (!$registry->hasProvider($provider_id)) {
             continue;
         }
@@ -1476,13 +1364,8 @@ function wanyesea_ai_get_custom_provider_text_model_preferences_cached($provider
 
     if ($pairs === array() && function_exists('wanyesea_ai_get_custom_connector_api_key_resolved')
         && wanyesea_ai_get_custom_connector_api_key_resolved($provider_id) !== ''
-<<<<<<< HEAD
         && class_exists('WanYesea_AI_Custom_Connectors')) {
         $defs = WanYesea_AI_Custom_Connectors::definitions();
-=======
-        && class_exists('Wanyesea_AI_Custom_Connectors')) {
-        $defs = Wanyesea_AI_Custom_Connectors::definitions();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         $def  = isset($defs[$provider_id]) && is_array($defs[$provider_id]) ? $defs[$provider_id] : array();
         $hint = !empty($def['preferred_model_hint']) ? trim((string) $def['preferred_model_hint']) : '';
         if ($hint !== '' && !wanyesea_ai_is_nvidia_nim_entity_extraction_model($hint)) {
@@ -1503,20 +1386,12 @@ function wanyesea_ai_prepend_custom_text_models($preferred_models) {
     if (!is_array($preferred_models)) {
         $preferred_models = array();
     }
-<<<<<<< HEAD
     if (!class_exists('WanYesea_AI_Custom_Connectors')) {
-=======
-    if (!class_exists('Wanyesea_AI_Custom_Connectors')) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return $preferred_models;
     }
 
     $prepend = array();
-<<<<<<< HEAD
     foreach (WanYesea_AI_Custom_Connectors::provider_ids() as $provider_id) {
-=======
-    foreach (Wanyesea_AI_Custom_Connectors::provider_ids() as $provider_id) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if (function_exists('wanyesea_ai_get_custom_connector_api_key_resolved')
             && wanyesea_ai_get_custom_connector_api_key_resolved($provider_id) === '') {
             continue;

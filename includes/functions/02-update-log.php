@@ -4,11 +4,7 @@ if (!defined('ABSPATH')) {
 }
 
 // 晚夜深秋·AI插件 更新日志类
-<<<<<<< HEAD
 class WanYesea_AI_UpdateLog {
-=======
-class Wanyesea_AI_UpdateLog {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     // 更新日志文件路径
     const LOG_FILE = 'update_log.md';
@@ -17,11 +13,7 @@ class Wanyesea_AI_UpdateLog {
      * 获取更新日志文件完整路径
      */
     public static function get_log_file_path() {
-<<<<<<< HEAD
         return WANYESEA_AI_PATH . self::LOG_FILE;
-=======
-        return WanYesea_AI_path . self::LOG_FILE;
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     /**

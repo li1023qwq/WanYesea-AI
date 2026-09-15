@@ -10,41 +10,19 @@
         if (!$input || !$input.length) {
             return false;
         }
-<<<<<<< HEAD
         if ($input.is(':checkbox')) {
             return $input.prop('checked') === true;
         }
-=======
-
-        var $switcher = $input.closest('.csf-field-switcher').find('.csf--switcher');
-        if ($switcher.length && $switcher.hasClass('csf--active')) {
-            return true;
-        }
-
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         var value = ($input.val() || '').toString().trim().toLowerCase();
         return value === '1' || value === 'true' || value === 'on' || value === 'yes';
     }
 
     function findSwitcherInput($section, fieldId) {
-<<<<<<< HEAD
         var $input = $section.find('[data-depend-id="' + fieldId + '"]').first();
         if ($input.length) {
             return $input;
         }
         return $section.find('input[name$="[' + fieldId + ']"]').first();
-=======
-        var $field = $section.find('.csf-field').filter(function () {
-            var $input = $(this).find('input[data-depend-id="' + fieldId + '"]');
-            return $input.length > 0;
-        }).first();
-
-        if ($field.length) {
-            return $field.find('input[data-depend-id="' + fieldId + '"]').first();
-        }
-
-        return $section.find('[data-depend-id="' + fieldId + '"]').first();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     function getSection($root) {
@@ -52,78 +30,21 @@
         if ($section.length) {
             return $section;
         }
-<<<<<<< HEAD
         return $('.wy-adm--ai .wya-section-ai-connect').first();
-=======
-        return $('.csf.csf-options[data-slug="WanYesea_AI"] .wya-section-ai-connect').first();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     function setRelayFieldVisible($field, visible) {
         $field.toggleClass('wya-field-hidden', !visible);
-<<<<<<< HEAD
         $field.toggleClass('is-hidden', !visible);
-=======
-        $field.removeClass('csf-depend-on');
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     function setProviderVisible($section, providerId, visible) {
         setRelayFieldVisible($section.find('.wya-provider-' + providerId), visible);
-<<<<<<< HEAD
         setRelayFieldVisible($section.find('.wya-provider-block.wya-provider-' + providerId), visible);
     }
 
     function syncProviderCardLayout() {
         // wy-adm 布局用 CSS，无需再改 border-radius。
-=======
-    }
-
-    function syncProviderCardLayout($section, providerId, masterOn, providerRelayOn) {
-        var $blockFields = $section.find('.wya-provider-' + providerId + '.wya-provider-block-field');
-        var $key = $blockFields.filter('.wya-provider-block-field--key');
-        var $relay = $blockFields.filter('.wya-provider-block-field--relay');
-        var $url = $blockFields.filter('.wya-provider-block-field--url');
-
-        $key.css({
-            'border-bottom': '',
-            'border-radius': '',
-            'margin-bottom': '',
-            'padding-bottom': '',
-        });
-        $relay.css({
-            'border-bottom': '',
-            'border-radius': '',
-            'margin-bottom': '',
-            'padding-bottom': '',
-        });
-        $url.css({
-            'border-bottom': '',
-            'border-radius': '',
-            'margin-bottom': '',
-            'padding-bottom': '',
-        });
-
-        if (masterOn && !providerRelayOn) {
-            $relay.css({
-                'border-bottom': '1px solid var(--wya-border, rgba(0,0,0,.08))',
-                'border-radius': '0 0 12px 12px',
-                'margin-bottom': '0',
-                'padding-bottom': '18px',
-            });
-            return;
-        }
-
-        if (masterOn && providerRelayOn) {
-            $key.css({ 'border-bottom': 'none' });
-            $url.css({
-                'border-bottom': '1px solid var(--wya-border, rgba(0,0,0,.08))',
-                'border-radius': '0 0 12px 12px',
-                'margin-bottom': '0',
-                'padding-bottom': '18px',
-            });
-        }
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     function syncRelayVisibility($root) {
@@ -160,24 +81,6 @@
         });
     }
 
-<<<<<<< HEAD
-=======
-    function bindKeyToggle($root) {
-        $root.find('.wya-key-toggle').off('click.wyaAi').on('click.wyaAi', function () {
-            var providerId = $(this).data('wya-key-toggle');
-            var $input = $root.find('[data-wya-key-input="' + providerId + '"]');
-            if (!$input.length) {
-                return;
-            }
-            var show = $input.attr('type') === 'password';
-            $input.attr('type', show ? 'text' : 'password');
-            $(this).toggleClass('is-visible', show).html(
-                show ? '<i class="fa fa-eye-slash"></i> 隐藏' : '<i class="fa fa-eye"></i> 显示'
-            );
-        });
-    }
-
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     function getProbeI18n(key, fallback) {
         if (ADMIN.i18n && ADMIN.i18n[key]) {
             return ADMIN.i18n[key];
@@ -314,20 +217,11 @@
         var $row = $section.find('[data-wya-probe-provider="' + providerId + '"]');
         var $btn = $trigger && $trigger.length ? $trigger : $section.find('[data-wya-probe-run="' + providerId + '"]').first();
         var probingLabel = getProbeI18n('probing', '检测中…');
-<<<<<<< HEAD
         var restoreLabel = $btn.data('wya-probe-in-card')
             ? '检测连通'
             : getProbeI18n('probe', '检测');
 
         $btn.prop('disabled', true).text(probingLabel);
-=======
-        var probeLabel = '<i class="fa fa-refresh"></i> ' + getProbeI18n('probe', '检测');
-        var restoreLabel = $btn.data('wya-probe-in-card')
-            ? '<i class="fa fa-refresh"></i> 检测连通'
-            : probeLabel;
-
-        $btn.prop('disabled', true);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if ($row.length) {
             setProbeRowState($row, 'is-loading', probingLabel, '');
         }
@@ -360,11 +254,7 @@
                 setInlineProbeResult($section, providerId, 'is-warn', '<p class="wya-provider-probe-inline__msg">' + msg + '</p>');
             })
             .always(function () {
-<<<<<<< HEAD
                 $btn.prop('disabled', false).text(restoreLabel);
-=======
-                $btn.prop('disabled', false).html(restoreLabel);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             });
     }
 
@@ -395,11 +285,7 @@
                 });
             })
             .always(function () {
-<<<<<<< HEAD
                 $btn.prop('disabled', false).text(label);
-=======
-                $btn.prop('disabled', false).html('<i class="fa fa-refresh"></i> ' + label);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             });
     }
 
@@ -421,7 +307,6 @@
         });
     }
 
-<<<<<<< HEAD
     function syncCustomAuthorField($root) {
         var $mode = $root.find('select[name$="[comment_reply_author_mode]"]');
         var $field = $root.find('[data-wya-author-custom]');
@@ -581,15 +466,10 @@
 
     function initAiConnect($root) {
         var $section = $root.find('.wya-section-ai-connect');
-=======
-    function initAiConnect($form) {
-        var $section = $form.find('.wya-section-ai-connect');
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if (!$section.length) {
             return;
         }
 
-<<<<<<< HEAD
         syncRelayVisibility($root);
         bindEndpointProbe($section);
 
@@ -601,27 +481,6 @@
                 syncRelayVisibility($root);
             }
         );
-=======
-        syncRelayVisibility($form);
-        bindKeyToggle($form);
-        bindEndpointProbe($section);
-
-        $form.off('.wyaAiRelay');
-
-        $form.on(
-            'change.wyaAiRelay input.wyaAiRelay',
-            '.wya-section-ai-connect input[data-depend-id^="relay_"]',
-            function () {
-                syncRelayVisibility($form);
-            }
-        );
-
-        $form.on('click.wyaAiRelay', '.wya-section-ai-connect .csf--switcher', function () {
-            window.setTimeout(function () {
-                syncRelayVisibility($form);
-            }, 0);
-        });
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     function mountEnvGrid() {
@@ -633,7 +492,6 @@
     }
 
     function boot() {
-<<<<<<< HEAD
         var $root = $('.wy-adm--ai').first();
         if (!$root.length) {
             return;
@@ -661,22 +519,4 @@
     }
 
     $(document).ready(boot);
-=======
-        var $form = $('.csf.csf-options[data-slug="WanYesea_AI"]');
-        if (!$form.length) {
-            return;
-        }
-        mountEnvGrid();
-        initAiConnect($form);
-        window.setTimeout(function () {
-            syncRelayVisibility($form);
-        }, 50);
-        window.setTimeout(function () {
-            syncRelayVisibility($form);
-        }, 300);
-    }
-
-    $(document).ready(boot);
-    $(document).on('csf_reload_script', boot);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 })(jQuery);

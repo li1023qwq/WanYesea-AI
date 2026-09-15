@@ -31,11 +31,7 @@ use WordPress\AiClient\Results\DTO\GenerativeAiResult;
  * 通用 AI 网关（多中转站、OpenAI 兼容 / Anthropic Messages、本地模型池）。
  * 与「按厂商改写官方 URL」并存，不替代现有 relay 逻辑。
  */
-<<<<<<< HEAD
 final class WanYesea_AI_Gateway_Settings {
-=======
-final class Wanyesea_AI_Gateway_Settings {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     const OPTION_KEY   = 'wanyesea_ai_gateway_relays';
     const RELAYS_KEY   = 'relays';
@@ -513,11 +509,7 @@ final class Wanyesea_AI_Gateway_Settings {
 /**
  * Anthropic Messages 鉴权头。
  */
-<<<<<<< HEAD
 final class WanYesea_AI_Gateway_Anthropic_Auth extends ApiKeyRequestAuthentication {
-=======
-final class Wanyesea_AI_Gateway_Anthropic_Auth extends ApiKeyRequestAuthentication {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     public function authenticateRequest(Request $request): Request {
         return $request
@@ -529,51 +521,30 @@ final class Wanyesea_AI_Gateway_Anthropic_Auth extends ApiKeyRequestAuthenticati
 /**
  * 网关 Provider 可用性：根地址 + API Key。
  */
-<<<<<<< HEAD
 final class WanYesea_AI_Gateway_Provider_Availability implements ProviderAvailabilityInterface {
-=======
-final class Wanyesea_AI_Gateway_Provider_Availability implements ProviderAvailabilityInterface {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     /** @var string */
     private $slot_id;
 
     public function __construct($slot_id) {
-<<<<<<< HEAD
         $this->slot_id = WanYesea_AI_Gateway_Settings::slot_id_for_provider_id($slot_id);
     }
 
     public function isConfigured(): bool {
         return WanYesea_AI_Gateway_Settings::api_base_url($this->slot_id) !== ''
             && WanYesea_AI_Gateway_Settings::get_api_key($this->slot_id) !== '';
-=======
-        $this->slot_id = Wanyesea_AI_Gateway_Settings::slot_id_for_provider_id($slot_id);
-    }
-
-    public function isConfigured(): bool {
-        return Wanyesea_AI_Gateway_Settings::api_base_url($this->slot_id) !== ''
-            && Wanyesea_AI_Gateway_Settings::get_api_key($this->slot_id) !== '';
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 }
 
 /**
  * 本地模型池优先的元数据目录。
  */
-<<<<<<< HEAD
 final class WanYesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiCompatibleModelMetadataDirectory {
-=======
-final class Wanyesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiCompatibleModelMetadataDirectory {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     /** @var string */
     private $slot_id;
 
-<<<<<<< HEAD
     /** @var class-string<WanYesea_AI_Gateway_Provider_Base> */
-=======
-    /** @var class-string<Wanyesea_AI_Gateway_Provider_Base> */
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     private $provider_class;
 
     public function __construct($provider_class, $slot_id) {
@@ -583,19 +554,11 @@ final class Wanyesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiC
 
     public function getRequestAuthentication(): RequestAuthenticationInterface {
         $auth = parent::getRequestAuthentication();
-<<<<<<< HEAD
         if (WanYesea_AI_Gateway_Settings::get_mode($this->slot_id) !== WanYesea_AI_Gateway_Settings::MODE_ANTHROPIC
             || !$auth instanceof ApiKeyRequestAuthentication) {
             return $auth;
         }
         return new WanYesea_AI_Gateway_Anthropic_Auth($auth->getApiKey());
-=======
-        if (Wanyesea_AI_Gateway_Settings::get_mode($this->slot_id) !== Wanyesea_AI_Gateway_Settings::MODE_ANTHROPIC
-            || !$auth instanceof ApiKeyRequestAuthentication) {
-            return $auth;
-        }
-        return new Wanyesea_AI_Gateway_Anthropic_Auth($auth->getApiKey());
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     protected function createRequest(HttpMethodEnum $method, string $path, array $headers = array(), $data = null): Request {
@@ -604,11 +567,7 @@ final class Wanyesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiC
             call_user_func(array($this->provider_class, 'url'), $path),
             $headers,
             $data,
-<<<<<<< HEAD
             wanyesea_ai_default_text_request_options(WanYesea_AI_Gateway_Settings::provider_id_for_slot($this->slot_id))
-=======
-            wanyesea_ai_default_text_request_options(Wanyesea_AI_Gateway_Settings::provider_id_for_slot($this->slot_id))
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         );
     }
 
@@ -616,11 +575,7 @@ final class Wanyesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiC
      * @return array<string, ModelMetadata>
      */
     protected function sendListModelsRequest(): array {
-<<<<<<< HEAD
         $saved = WanYesea_AI_Gateway_Settings::get_models($this->slot_id);
-=======
-        $saved = Wanyesea_AI_Gateway_Settings::get_models($this->slot_id);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if ($saved === array()) {
             return parent::sendListModelsRequest();
         }
@@ -643,11 +598,7 @@ final class Wanyesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiC
      * @return list<CapabilityEnum>
      */
     private function capabilities_from_list(array $caps) {
-<<<<<<< HEAD
         $caps = WanYesea_AI_Gateway_Settings::sanitize_capabilities($caps);
-=======
-        $caps = Wanyesea_AI_Gateway_Settings::sanitize_capabilities($caps);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if (in_array('image_generation', $caps, true)) {
             return array(CapabilityEnum::imageGeneration());
         }
@@ -678,11 +629,7 @@ final class Wanyesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiC
         $response_data = $response->getData();
         if (!is_array($response_data) || empty($response_data['data']) || !is_array($response_data['data'])) {
             throw ResponseException::fromMissingData(
-<<<<<<< HEAD
                 WanYesea_AI_Gateway_Settings::get_slot_name($this->slot_id),
-=======
-                Wanyesea_AI_Gateway_Settings::get_slot_name($this->slot_id),
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
                 'data'
             );
         }
@@ -718,11 +665,7 @@ final class Wanyesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiC
 
             $raw_caps = isset($capability_map[$model_id])
                 ? $capability_map[$model_id]
-<<<<<<< HEAD
                 : WanYesea_AI_Gateway_Settings::infer_capabilities($model_id);
-=======
-                : Wanyesea_AI_Gateway_Settings::infer_capabilities($model_id);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             $raw_caps = $this->capabilities_for_model_id($model_id, $raw_caps);
 
             $models[] = new ModelMetadata(
@@ -735,11 +678,7 @@ final class Wanyesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiC
 
         if ($models === array()) {
             throw ResponseException::fromMissingData(
-<<<<<<< HEAD
                 WanYesea_AI_Gateway_Settings::get_slot_name($this->slot_id),
-=======
-                Wanyesea_AI_Gateway_Settings::get_slot_name($this->slot_id),
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
                 'data[].id'
             );
         }
@@ -753,11 +692,7 @@ final class Wanyesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiC
      */
     private function model_capabilities_map() {
         $map = array();
-<<<<<<< HEAD
         foreach (WanYesea_AI_Gateway_Settings::get_models($this->slot_id) as $model) {
-=======
-        foreach (Wanyesea_AI_Gateway_Settings::get_models($this->slot_id) as $model) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             $map[$model['id']] = $model['capabilities'];
         }
         return $map;
@@ -769,13 +704,8 @@ final class Wanyesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiC
      */
     private function capabilities_for_model_id($model_id, array $capabilities) {
         unset($model_id);
-<<<<<<< HEAD
         $capabilities = WanYesea_AI_Gateway_Settings::sanitize_capabilities($capabilities);
         if (WanYesea_AI_Gateway_Settings::get_mode($this->slot_id) === WanYesea_AI_Gateway_Settings::MODE_ANTHROPIC) {
-=======
-        $capabilities = Wanyesea_AI_Gateway_Settings::sanitize_capabilities($capabilities);
-        if (Wanyesea_AI_Gateway_Settings::get_mode($this->slot_id) === Wanyesea_AI_Gateway_Settings::MODE_ANTHROPIC) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             $capabilities = array_values(array_diff($capabilities, array('image_generation')));
             if ($capabilities === array()) {
                 $capabilities = array('text_generation');
@@ -788,15 +718,9 @@ final class Wanyesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiC
         $cache_state = array(
             'class'    => static::class,
             'slot_id'  => $this->slot_id,
-<<<<<<< HEAD
             'mode'     => WanYesea_AI_Gateway_Settings::get_mode($this->slot_id),
             'base_url' => WanYesea_AI_Gateway_Settings::api_base_url($this->slot_id),
             'models'   => WanYesea_AI_Gateway_Settings::get_models($this->slot_id),
-=======
-            'mode'     => Wanyesea_AI_Gateway_Settings::get_mode($this->slot_id),
-            'base_url' => Wanyesea_AI_Gateway_Settings::api_base_url($this->slot_id),
-            'models'   => Wanyesea_AI_Gateway_Settings::get_models($this->slot_id),
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         );
         return 'ai_client_' . AiClient::VERSION . '_' . md5((string) wp_json_encode($cache_state));
     }
@@ -805,15 +729,9 @@ final class Wanyesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiC
 /**
  * 网关文本模型（含 Anthropic Messages）。
  */
-<<<<<<< HEAD
 final class WanYesea_AI_Gateway_Text_Model extends AbstractOpenAiCompatibleTextGenerationModel {
 
     /** @var class-string<WanYesea_AI_Gateway_Provider_Base> */
-=======
-final class Wanyesea_AI_Gateway_Text_Model extends AbstractOpenAiCompatibleTextGenerationModel {
-
-    /** @var class-string<Wanyesea_AI_Gateway_Provider_Base> */
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     private $provider_class;
 
     /** @var string */
@@ -827,19 +745,11 @@ final class Wanyesea_AI_Gateway_Text_Model extends AbstractOpenAiCompatibleTextG
 
     public function getRequestAuthentication(): RequestAuthenticationInterface {
         $auth = parent::getRequestAuthentication();
-<<<<<<< HEAD
         if (WanYesea_AI_Gateway_Settings::get_mode($this->slot_id) !== WanYesea_AI_Gateway_Settings::MODE_ANTHROPIC
             || !$auth instanceof ApiKeyRequestAuthentication) {
             return $auth;
         }
         return new WanYesea_AI_Gateway_Anthropic_Auth($auth->getApiKey());
-=======
-        if (Wanyesea_AI_Gateway_Settings::get_mode($this->slot_id) !== Wanyesea_AI_Gateway_Settings::MODE_ANTHROPIC
-            || !$auth instanceof ApiKeyRequestAuthentication) {
-            return $auth;
-        }
-        return new Wanyesea_AI_Gateway_Anthropic_Auth($auth->getApiKey());
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     /**
@@ -848,13 +758,8 @@ final class Wanyesea_AI_Gateway_Text_Model extends AbstractOpenAiCompatibleTextG
      */
     protected function prepareResponseFormatParam(?array $outputSchema): array {
         if (function_exists('wanyesea_ai_prepare_openai_compatible_response_format')) {
-<<<<<<< HEAD
             $provider_id = class_exists('WanYesea_AI_Gateway_Settings', false)
                 ? WanYesea_AI_Gateway_Settings::provider_id_for_slot($this->slot_id)
-=======
-            $provider_id = class_exists('Wanyesea_AI_Gateway_Settings', false)
-                ? Wanyesea_AI_Gateway_Settings::provider_id_for_slot($this->slot_id)
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
                 : '';
 
             return wanyesea_ai_prepare_openai_compatible_response_format(
@@ -886,13 +791,8 @@ final class Wanyesea_AI_Gateway_Text_Model extends AbstractOpenAiCompatibleTextG
     protected function prepareGenerateTextParams(array $prompt): array {
         $params = parent::prepareGenerateTextParams($prompt);
 
-<<<<<<< HEAD
         $provider_id = class_exists('WanYesea_AI_Gateway_Settings', false)
             ? WanYesea_AI_Gateway_Settings::provider_id_for_slot($this->slot_id)
-=======
-        $provider_id = class_exists('Wanyesea_AI_Gateway_Settings', false)
-            ? Wanyesea_AI_Gateway_Settings::provider_id_for_slot($this->slot_id)
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             : '';
         if (function_exists('wanyesea_ai_provider_prefers_json_object_response_format')
             && wanyesea_ai_provider_prefers_json_object_response_format($provider_id, $this->metadata()->getId())) {
@@ -903,20 +803,12 @@ final class Wanyesea_AI_Gateway_Text_Model extends AbstractOpenAiCompatibleTextG
     }
 
     protected function createRequest(HttpMethodEnum $method, string $path, array $headers = array(), $data = null): Request {
-<<<<<<< HEAD
         if (WanYesea_AI_Gateway_Settings::get_mode($this->slot_id) === WanYesea_AI_Gateway_Settings::MODE_ANTHROPIC) {
-=======
-        if (Wanyesea_AI_Gateway_Settings::get_mode($this->slot_id) === Wanyesea_AI_Gateway_Settings::MODE_ANTHROPIC) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             $headers['Content-Type'] = 'application/json';
             $anthropic_data          = is_array($data) ? $this->prepare_anthropic_params($data) : $data;
             return new Request(
                 $method,
-<<<<<<< HEAD
                 WanYesea_AI_Gateway_Settings::url_for_slot($this->slot_id, 'messages'),
-=======
-                Wanyesea_AI_Gateway_Settings::url_for_slot($this->slot_id, 'messages'),
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
                 $headers,
                 $anthropic_data,
                 wanyesea_ai_resolve_text_request_options($this)
@@ -949,15 +841,9 @@ final class Wanyesea_AI_Gateway_Text_Model extends AbstractOpenAiCompatibleTextG
 /**
  * 网关出图：chat/completions 优先，失败再 images/generations；URL 转 base64。
  */
-<<<<<<< HEAD
 final class WanYesea_AI_Gateway_Image_Model extends AbstractOpenAiCompatibleImageGenerationModel {
 
     /** @var class-string<WanYesea_AI_Gateway_Provider_Base> */
-=======
-final class Wanyesea_AI_Gateway_Image_Model extends AbstractOpenAiCompatibleImageGenerationModel {
-
-    /** @var class-string<Wanyesea_AI_Gateway_Provider_Base> */
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     private $provider_class;
 
     /** @var string */
@@ -1130,11 +1016,7 @@ function wanyesea_ai_gateway_fetch_url_as_base64($url) {
 /**
  * 网关 AI Client Provider 基类。
  */
-<<<<<<< HEAD
 abstract class WanYesea_AI_Gateway_Provider_Base extends AbstractApiProvider {
-=======
-abstract class Wanyesea_AI_Gateway_Provider_Base extends AbstractApiProvider {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     public const SLOT_ID = 'default';
 
@@ -1143,19 +1025,11 @@ abstract class Wanyesea_AI_Gateway_Provider_Base extends AbstractApiProvider {
     }
 
     public static function providerId(): string {
-<<<<<<< HEAD
         return WanYesea_AI_Gateway_Settings::provider_id_for_slot(static::slot_id());
     }
 
     protected static function baseUrl(): string {
         $url = WanYesea_AI_Gateway_Settings::api_base_url(static::slot_id());
-=======
-        return Wanyesea_AI_Gateway_Settings::provider_id_for_slot(static::slot_id());
-    }
-
-    protected static function baseUrl(): string {
-        $url = Wanyesea_AI_Gateway_Settings::api_base_url(static::slot_id());
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if ($url === '') {
             throw new RuntimeException('WanYesea AI Gateway: missing site URL for slot "' . static::slot_id() . '".');
         }
@@ -1163,42 +1037,26 @@ abstract class Wanyesea_AI_Gateway_Provider_Base extends AbstractApiProvider {
     }
 
     /**
-<<<<<<< HEAD
      * @return class-string<WanYesea_AI_Gateway_Provider_Base>
      */
     public static function class_for_slot($slot_id) {
         $slot_id = WanYesea_AI_Gateway_Settings::get_slot($slot_id)['id'] ?? WanYesea_AI_Gateway_Settings::DEFAULT_SLOT;
         if ($slot_id === WanYesea_AI_Gateway_Settings::DEFAULT_SLOT) {
             return WanYesea_AI_Gateway_Provider::class;
-=======
-     * @return class-string<Wanyesea_AI_Gateway_Provider_Base>
-     */
-    public static function class_for_slot($slot_id) {
-        $slot_id = Wanyesea_AI_Gateway_Settings::get_slot($slot_id)['id'] ?? Wanyesea_AI_Gateway_Settings::DEFAULT_SLOT;
-        if ($slot_id === Wanyesea_AI_Gateway_Settings::DEFAULT_SLOT) {
-            return Wanyesea_AI_Gateway_Provider::class;
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         }
         $suffix = preg_replace('/[^A-Za-z0-9_]/', '_', ucwords(str_replace(array('-', '_'), '_', $slot_id), '_'));
         $suffix = str_replace('_', '', (string) $suffix);
         if ($suffix === '' || ctype_digit($suffix[0])) {
             $suffix = 'K' . $suffix;
         }
-<<<<<<< HEAD
         $class = 'WanYesea_AI_Gateway_Provider_' . $suffix;
         if (!class_exists($class, false)) {
             eval('final class ' . $class . ' extends WanYesea_AI_Gateway_Provider_Base { public const SLOT_ID = ' . var_export($slot_id, true) . '; }');
-=======
-        $class = 'Wanyesea_AI_Gateway_Provider_' . $suffix;
-        if (!class_exists($class, false)) {
-            eval('final class ' . $class . ' extends Wanyesea_AI_Gateway_Provider_Base { public const SLOT_ID = ' . var_export($slot_id, true) . '; }');
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         }
         return $class;
     }
 
     protected static function createProviderMetadata(): ProviderMetadata {
-<<<<<<< HEAD
         $mode_label = WanYesea_AI_Gateway_Settings::get_mode(static::slot_id()) === WanYesea_AI_Gateway_Settings::MODE_ANTHROPIC
             ? 'Anthropic Messages'
             : 'OpenAI Compatible';
@@ -1208,17 +1066,6 @@ abstract class Wanyesea_AI_Gateway_Provider_Base extends AbstractApiProvider {
         $args = array(
             static::providerId(),
             WanYesea_AI_Gateway_Settings::get_slot_name(static::slot_id()),
-=======
-        $mode_label = Wanyesea_AI_Gateway_Settings::get_mode(static::slot_id()) === Wanyesea_AI_Gateway_Settings::MODE_ANTHROPIC
-            ? 'Anthropic Messages'
-            : 'OpenAI Compatible';
-        $site = Wanyesea_AI_Gateway_Settings::get_site_url(static::slot_id());
-        $cred = $site !== '' ? preg_replace('#/v\d+(?:\.\d+)?$#i', '', Wanyesea_AI_Gateway_Settings::api_base_url(static::slot_id())) : null;
-
-        $args = array(
-            static::providerId(),
-            Wanyesea_AI_Gateway_Settings::get_slot_name(static::slot_id()),
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             ProviderTypeEnum::server(),
             $cred,
             \WordPress\AiClient\Providers\Http\Enums\RequestAuthenticationMethod::apiKey(),
@@ -1230,63 +1077,36 @@ abstract class Wanyesea_AI_Gateway_Provider_Base extends AbstractApiProvider {
     }
 
     protected static function createProviderAvailability(): ProviderAvailabilityInterface {
-<<<<<<< HEAD
         return new WanYesea_AI_Gateway_Provider_Availability(static::providerId());
     }
 
     protected static function createModelMetadataDirectory(): ModelMetadataDirectoryInterface {
         return new WanYesea_AI_Gateway_Model_Metadata_Directory(static::class, static::slot_id());
-=======
-        return new Wanyesea_AI_Gateway_Provider_Availability(static::providerId());
-    }
-
-    protected static function createModelMetadataDirectory(): ModelMetadataDirectoryInterface {
-        return new Wanyesea_AI_Gateway_Model_Metadata_Directory(static::class, static::slot_id());
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     protected static function createModel(ModelMetadata $modelMetadata, ProviderMetadata $providerMetadata): ModelInterface {
         foreach ($modelMetadata->getSupportedCapabilities() as $capability) {
             if ($capability->isImageGeneration()) {
-<<<<<<< HEAD
                 if (WanYesea_AI_Gateway_Settings::get_mode(static::slot_id()) === WanYesea_AI_Gateway_Settings::MODE_ANTHROPIC) {
                     throw new RuntimeException('Anthropic Messages 模式不支持生图模型。');
                 }
                 return new WanYesea_AI_Gateway_Image_Model($modelMetadata, $providerMetadata, static::class, static::slot_id());
-=======
-                if (Wanyesea_AI_Gateway_Settings::get_mode(static::slot_id()) === Wanyesea_AI_Gateway_Settings::MODE_ANTHROPIC) {
-                    throw new RuntimeException('Anthropic Messages 模式不支持生图模型。');
-                }
-                return new Wanyesea_AI_Gateway_Image_Model($modelMetadata, $providerMetadata, static::class, static::slot_id());
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             }
         }
         foreach ($modelMetadata->getSupportedCapabilities() as $capability) {
             if ($capability->isTextGeneration()) {
-<<<<<<< HEAD
                 return new WanYesea_AI_Gateway_Text_Model($modelMetadata, $providerMetadata, static::class, static::slot_id());
-=======
-                return new Wanyesea_AI_Gateway_Text_Model($modelMetadata, $providerMetadata, static::class, static::slot_id());
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             }
         }
         throw new RuntimeException('WanYesea AI Gateway: unsupported model capabilities.');
     }
 }
 
-<<<<<<< HEAD
 final class WanYesea_AI_Gateway_Provider extends WanYesea_AI_Gateway_Provider_Base {
     public const SLOT_ID = 'default';
 }
 
 final class WanYesea_AI_Gateway_Relay {
-=======
-final class Wanyesea_AI_Gateway_Provider extends Wanyesea_AI_Gateway_Provider_Base {
-    public const SLOT_ID = 'default';
-}
-
-final class Wanyesea_AI_Gateway_Relay {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     public static function boot() {
         add_action('init', array(__CLASS__, 'register_providers'), 5);
@@ -1308,17 +1128,10 @@ final class Wanyesea_AI_Gateway_Relay {
             return;
         }
 
-<<<<<<< HEAD
         foreach (WanYesea_AI_Gateway_Settings::get_registerable_slots() as $slot_id => $slot) {
             unset($slot);
             $class = WanYesea_AI_Gateway_Provider_Base::class_for_slot($slot_id);
             $pid   = WanYesea_AI_Gateway_Settings::provider_id_for_slot($slot_id);
-=======
-        foreach (Wanyesea_AI_Gateway_Settings::get_registerable_slots() as $slot_id => $slot) {
-            unset($slot);
-            $class = Wanyesea_AI_Gateway_Provider_Base::class_for_slot($slot_id);
-            $pid   = Wanyesea_AI_Gateway_Settings::provider_id_for_slot($slot_id);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             try {
                 if (!$registry->hasProvider($pid) && !$registry->hasProvider($class)) {
                     $registry->registerProvider($class);
@@ -1333,15 +1146,9 @@ final class Wanyesea_AI_Gateway_Relay {
         if (!is_object($connector_registry) || !method_exists($connector_registry, 'is_registered')) {
             return;
         }
-<<<<<<< HEAD
         foreach (WanYesea_AI_Gateway_Settings::get_registerable_slots() as $slot_id => $slot) {
             unset($slot);
             $provider_id = WanYesea_AI_Gateway_Settings::provider_id_for_slot($slot_id);
-=======
-        foreach (Wanyesea_AI_Gateway_Settings::get_registerable_slots() as $slot_id => $slot) {
-            unset($slot);
-            $provider_id = Wanyesea_AI_Gateway_Settings::provider_id_for_slot($slot_id);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             if (!$connector_registry->is_registered($provider_id)) {
                 continue;
             }
@@ -1349,11 +1156,7 @@ final class Wanyesea_AI_Gateway_Relay {
             if (!is_array($connector)) {
                 continue;
             }
-<<<<<<< HEAD
             $logo = WanYesea_AI_Gateway_Settings::get_logo_url($slot_id);
-=======
-            $logo = Wanyesea_AI_Gateway_Settings::get_logo_url($slot_id);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             if ($logo !== '') {
                 $connector['logo_url'] = $logo;
             } else {
@@ -1364,11 +1167,7 @@ final class Wanyesea_AI_Gateway_Relay {
     }
 
     public static function approve_gateway_connectors() {
-<<<<<<< HEAD
         $basename = wanyesea_ai_plugin_basename();
-=======
-        $basename = plugin_basename(WanYesea_AI_path . 'index.php');
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         $approvals = get_option('wpai_connector_approvals', array());
         if (!is_array($approvals)) {
             $approvals = array();
@@ -1377,11 +1176,7 @@ final class Wanyesea_AI_Gateway_Relay {
             $approvals[$basename] = array();
         }
         $changed = false;
-<<<<<<< HEAD
         foreach (WanYesea_AI_Gateway_Settings::registerable_provider_ids() as $provider_id) {
-=======
-        foreach (Wanyesea_AI_Gateway_Settings::registerable_provider_ids() as $provider_id) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             if (empty($approvals[$basename][$provider_id])) {
                 $approvals[$basename][$provider_id] = true;
                 $changed = true;
@@ -1396,11 +1191,7 @@ final class Wanyesea_AI_Gateway_Relay {
         if (!is_array($ids)) {
             $ids = array();
         }
-<<<<<<< HEAD
         return array_values(array_unique(array_merge($ids, WanYesea_AI_Gateway_Settings::registerable_provider_ids())));
-=======
-        return array_values(array_unique(array_merge($ids, Wanyesea_AI_Gateway_Settings::registerable_provider_ids())));
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     public static function filter_approval_ids($ids) {
@@ -1413,15 +1204,9 @@ final class Wanyesea_AI_Gateway_Relay {
             return $allow;
         }
         $host = strtolower((string) $host);
-<<<<<<< HEAD
         foreach (WanYesea_AI_Gateway_Settings::get_registerable_slots() as $slot_id => $slot) {
             unset($slot);
             $parsed = wp_parse_url(WanYesea_AI_Gateway_Settings::get_site_url($slot_id));
-=======
-        foreach (Wanyesea_AI_Gateway_Settings::get_registerable_slots() as $slot_id => $slot) {
-            unset($slot);
-            $parsed = wp_parse_url(Wanyesea_AI_Gateway_Settings::get_site_url($slot_id));
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             if (!empty($parsed['host']) && strtolower((string) $parsed['host']) === $host) {
                 return true;
             }
@@ -1458,19 +1243,11 @@ final class Wanyesea_AI_Gateway_Relay {
 
     public static function rest_get_gateway() {
         return rest_ensure_response(array(
-<<<<<<< HEAD
             'relays' => WanYesea_AI_Gateway_Settings::relays_for_rest(),
             'slots'  => array_values(WanYesea_AI_Gateway_Settings::get_slots()),
             'modes'  => array(
                 array('value' => WanYesea_AI_Gateway_Settings::MODE_OPENAI, 'label' => 'OpenAI Compatible'),
                 array('value' => WanYesea_AI_Gateway_Settings::MODE_ANTHROPIC, 'label' => 'Anthropic Messages'),
-=======
-            'relays' => Wanyesea_AI_Gateway_Settings::relays_for_rest(),
-            'slots'  => array_values(Wanyesea_AI_Gateway_Settings::get_slots()),
-            'modes'  => array(
-                array('value' => Wanyesea_AI_Gateway_Settings::MODE_OPENAI, 'label' => 'OpenAI Compatible'),
-                array('value' => Wanyesea_AI_Gateway_Settings::MODE_ANTHROPIC, 'label' => 'Anthropic Messages'),
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             ),
             'capabilities' => array(
                 array('value' => 'text_generation', 'label' => '文本'),
@@ -1485,7 +1262,6 @@ final class Wanyesea_AI_Gateway_Relay {
         if (!is_array($body) || empty($body['relays']) || !is_array($body['relays'])) {
             return new WP_Error('invalid_data', '缺少 relays 数据', array('status' => 400));
         }
-<<<<<<< HEAD
         $relays = WanYesea_AI_Gateway_Settings::merge_relays_for_save($body['relays']);
         foreach ($relays as $relay) {
             if (!empty($relay['api_key'])) {
@@ -1493,31 +1269,15 @@ final class Wanyesea_AI_Gateway_Relay {
             }
         }
         WanYesea_AI_Gateway_Settings::save_relays($relays);
-=======
-        $relays = Wanyesea_AI_Gateway_Settings::merge_relays_for_save($body['relays']);
-        foreach ($relays as $relay) {
-            if (!empty($relay['api_key'])) {
-                Wanyesea_AI_Gateway_Settings::sync_api_key_to_connectors($relay['key'], $relay['api_key']);
-            }
-        }
-        Wanyesea_AI_Gateway_Settings::save_relays($relays);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         self::register_providers();
         return self::rest_get_gateway();
     }
 
     public static function rest_fetch_models($request) {
-<<<<<<< HEAD
         $slot_id = WanYesea_AI_Gateway_Settings::normalize_slot_id((string) $request['slot']);
 
         $base = WanYesea_AI_Gateway_Settings::api_base_url($slot_id);
         $key  = WanYesea_AI_Gateway_Settings::get_api_key($slot_id);
-=======
-        $slot_id = Wanyesea_AI_Gateway_Settings::normalize_slot_id((string) $request['slot']);
-
-        $base = Wanyesea_AI_Gateway_Settings::api_base_url($slot_id);
-        $key  = Wanyesea_AI_Gateway_Settings::get_api_key($slot_id);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if ($base === '') {
             return rest_ensure_response(array('ok' => false, 'message' => '请先保存网关根地址。'));
         }
@@ -1526,11 +1286,7 @@ final class Wanyesea_AI_Gateway_Relay {
         }
 
         $headers = self::http_headers_for_slot($slot_id, $key);
-<<<<<<< HEAD
         $response = wp_remote_get(WanYesea_AI_Gateway_Settings::url_for_slot($slot_id, 'models'), array(
-=======
-        $response = wp_remote_get(Wanyesea_AI_Gateway_Settings::url_for_slot($slot_id, 'models'), array(
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             'timeout' => 30,
             'headers' => $headers,
         ));
@@ -1568,36 +1324,21 @@ final class Wanyesea_AI_Gateway_Relay {
             return rest_ensure_response(array('ok' => false, 'message' => '未返回可用模型。'));
         }
 
-<<<<<<< HEAD
         WanYesea_AI_Gateway_Settings::merge_fetched_models($slot_id, $models);
-=======
-        Wanyesea_AI_Gateway_Settings::merge_fetched_models($slot_id, $models);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return rest_ensure_response(array('ok' => true, 'message' => '已获取 ' . count($models) . ' 个模型', 'models' => $models));
     }
 
     public static function rest_probe($request) {
-<<<<<<< HEAD
         $slot_id = WanYesea_AI_Gateway_Settings::normalize_slot_id((string) $request['slot']);
 
         $base = WanYesea_AI_Gateway_Settings::api_base_url($slot_id);
         $key  = WanYesea_AI_Gateway_Settings::get_api_key($slot_id);
-=======
-        $slot_id = Wanyesea_AI_Gateway_Settings::normalize_slot_id((string) $request['slot']);
-
-        $base = Wanyesea_AI_Gateway_Settings::api_base_url($slot_id);
-        $key  = Wanyesea_AI_Gateway_Settings::get_api_key($slot_id);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if ($base === '' || $key === '') {
             return rest_ensure_response(array('ok' => false, 'message' => '请先配置地址与 API Key', 'latency' => 0));
         }
 
         $start    = microtime(true);
-<<<<<<< HEAD
         $response = wp_remote_get(WanYesea_AI_Gateway_Settings::url_for_slot($slot_id, 'models'), array(
-=======
-        $response = wp_remote_get(Wanyesea_AI_Gateway_Settings::url_for_slot($slot_id, 'models'), array(
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             'timeout' => 20,
             'headers' => self::http_headers_for_slot($slot_id, $key),
         ));
@@ -1622,11 +1363,7 @@ final class Wanyesea_AI_Gateway_Relay {
     }
 
     private static function update_slot_status($slot_id, $ok, $message, $latency) {
-<<<<<<< HEAD
         WanYesea_AI_Gateway_Settings::update_slot($slot_id, array(
-=======
-        Wanyesea_AI_Gateway_Settings::update_slot($slot_id, array(
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             'status' => array(
                 'latency' => $latency,
                 'ok'      => $ok,
@@ -1641,11 +1378,7 @@ final class Wanyesea_AI_Gateway_Relay {
      */
     private static function http_headers_for_slot($slot_id, $api_key) {
         $headers = array('Accept' => 'application/json');
-<<<<<<< HEAD
         if (WanYesea_AI_Gateway_Settings::get_mode($slot_id) === WanYesea_AI_Gateway_Settings::MODE_ANTHROPIC) {
-=======
-        if (Wanyesea_AI_Gateway_Settings::get_mode($slot_id) === Wanyesea_AI_Gateway_Settings::MODE_ANTHROPIC) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             $headers['x-api-key']         = $api_key;
             $headers['anthropic-version'] = '2023-06-01';
         } else {
@@ -1655,29 +1388,17 @@ final class Wanyesea_AI_Gateway_Relay {
     }
 }
 
-<<<<<<< HEAD
 add_action('plugins_loaded', array('WanYesea_AI_Gateway_Relay', 'boot'), 18);
-=======
-add_action('plugins_loaded', array('Wanyesea_AI_Gateway_Relay', 'boot'), 18);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
 /**
  * 网关 Provider 的 API Key 解析（供 wanyesea_ai_get_connector_api_key_resolved 调用）。
  */
 function wanyesea_ai_get_gateway_api_key_resolved($provider_id) {
-<<<<<<< HEAD
     if (!WanYesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
         return '';
     }
     return WanYesea_AI_Gateway_Settings::get_api_key(
         WanYesea_AI_Gateway_Settings::slot_id_for_provider_id($provider_id)
-=======
-    if (!Wanyesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
-        return '';
-    }
-    return Wanyesea_AI_Gateway_Settings::get_api_key(
-        Wanyesea_AI_Gateway_Settings::slot_id_for_provider_id($provider_id)
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     );
 }
 
@@ -1685,11 +1406,7 @@ function wanyesea_ai_get_gateway_api_key_resolved($provider_id) {
  * 向 AI Client Registry 注入网关 Provider 鉴权。
  */
 function wanyesea_ai_inject_gateway_provider_auth() {
-<<<<<<< HEAD
     if (!class_exists(AiClient::class) || !class_exists('WanYesea_AI_Gateway_Settings', false)) {
-=======
-    if (!class_exists(AiClient::class) || !class_exists('Wanyesea_AI_Gateway_Settings', false)) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return;
     }
 
@@ -1699,7 +1416,6 @@ function wanyesea_ai_inject_gateway_provider_auth() {
         return;
     }
 
-<<<<<<< HEAD
     foreach (WanYesea_AI_Gateway_Settings::registerable_provider_ids() as $provider_id) {
         if (!$registry->hasProvider($provider_id)) {
             continue;
@@ -1713,21 +1429,6 @@ function wanyesea_ai_inject_gateway_provider_auth() {
             $registry->setProviderRequestAuthentication(
                 $provider_id,
                 new WanYesea_AI_Gateway_Anthropic_Auth($key)
-=======
-    foreach (Wanyesea_AI_Gateway_Settings::registerable_provider_ids() as $provider_id) {
-        if (!$registry->hasProvider($provider_id)) {
-            continue;
-        }
-        $slot_id = Wanyesea_AI_Gateway_Settings::slot_id_for_provider_id($provider_id);
-        $key     = Wanyesea_AI_Gateway_Settings::get_api_key($slot_id);
-        if ($key === '') {
-            continue;
-        }
-        if (Wanyesea_AI_Gateway_Settings::get_mode($slot_id) === Wanyesea_AI_Gateway_Settings::MODE_ANTHROPIC) {
-            $registry->setProviderRequestAuthentication(
-                $provider_id,
-                new Wanyesea_AI_Gateway_Anthropic_Auth($key)
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             );
         } else {
             $registry->setProviderRequestAuthentication(

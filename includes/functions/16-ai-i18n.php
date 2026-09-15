@@ -40,11 +40,7 @@ function wanyesea_ai_i18n_strings() {
         return $strings;
     }
 
-<<<<<<< HEAD
     $file = WANYESEA_AI_PATH . 'includes/i18n/ai-zh-cn-strings.php';
-=======
-    $file = WanYesea_AI_path . 'includes/i18n/ai-zh-cn-strings.php';
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     if (!is_readable($file)) {
         $strings = array();
         return $strings;

@@ -114,11 +114,7 @@ function wanyesea_ai_zib_seo_build_context($type, $id) {
     if ($type === 'post') {
         $post = get_post($id);
         if (!$post) {
-<<<<<<< HEAD
             return new WP_Error('no_post', __('内容不存在', 'wanyesea-ai'));
-=======
-            return new WP_Error('no_post', __('内容不存在', 'zib_language'));
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         }
 
         $title   = trim((string) $post->post_title);
@@ -128,11 +124,7 @@ function wanyesea_ai_zib_seo_build_context($type, $id) {
         $content = wp_trim_words($content, 1500, '');
 
         if ($title === '' && $content === '' && $excerpt === '') {
-<<<<<<< HEAD
             return new WP_Error('empty_content', __('无可用内容，请先填写标题、摘要或正文并保存', 'wanyesea-ai'));
-=======
-            return new WP_Error('empty_content', __('无可用内容，请先填写标题、摘要或正文并保存', 'zib_language'));
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         }
 
         $parts = array();
@@ -152,11 +144,7 @@ function wanyesea_ai_zib_seo_build_context($type, $id) {
     if ($type === 'term') {
         $term = get_term($id);
         if (!$term || is_wp_error($term)) {
-<<<<<<< HEAD
             return new WP_Error('no_term', __('分类不存在', 'wanyesea-ai'));
-=======
-            return new WP_Error('no_term', __('分类不存在', 'zib_language'));
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         }
 
         $parts = array();
@@ -168,21 +156,13 @@ function wanyesea_ai_zib_seo_build_context($type, $id) {
         }
 
         if ($parts === array()) {
-<<<<<<< HEAD
             return new WP_Error('empty_term', __('没有可用的标题或描述', 'wanyesea-ai'));
-=======
-            return new WP_Error('empty_term', __('没有可用的标题或描述', 'zib_language'));
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         }
 
         return implode("\n\n", $parts);
     }
 
-<<<<<<< HEAD
     return new WP_Error('invalid_type', __('无效的类型', 'wanyesea-ai'));
-=======
-    return new WP_Error('invalid_type', __('无效的类型', 'zib_language'));
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 }
 
 /**
@@ -721,15 +701,9 @@ add_action('init', 'wanyesea_ai_replace_zib_ai_seo_ajax', 99);
 function wanyesea_ai_ajax_zib_ai_seo_generate() {
     if (!function_exists('zib_ai_seo_is_enabled') || !zib_ai_seo_is_enabled()) {
         if (function_exists('zib_send_json_error')) {
-<<<<<<< HEAD
             zib_send_json_error(__('AI SEO 功能未启用', 'wanyesea-ai'));
         }
         wp_send_json_error(array('message' => __('AI SEO 功能未启用', 'wanyesea-ai')));
-=======
-            zib_send_json_error(__('AI SEO 功能未启用', 'zib_language'));
-        }
-        wp_send_json_error(array('message' => __('AI SEO 功能未启用', 'zib_language')));
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     if (function_exists('zib_ajax_wp_verify_nonce')) {
@@ -741,41 +715,23 @@ function wanyesea_ai_ajax_zib_ai_seo_generate() {
 
     if ($type === '' || !in_array($type, array('post', 'term'), true) || $id <= 0) {
         if (function_exists('zib_send_json_error')) {
-<<<<<<< HEAD
             zib_send_json_error(__('参数错误', 'wanyesea-ai'));
         }
         wp_send_json_error(array('message' => __('参数错误', 'wanyesea-ai')));
-=======
-            zib_send_json_error(__('参数错误', 'zib_language'));
-        }
-        wp_send_json_error(array('message' => __('参数错误', 'zib_language')));
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     if ($type === 'post' && !current_user_can('edit_post', $id)) {
         if (function_exists('zib_send_json_error')) {
-<<<<<<< HEAD
             zib_send_json_error(__('权限不足', 'wanyesea-ai'));
         }
         wp_send_json_error(array('message' => __('权限不足', 'wanyesea-ai')));
-=======
-            zib_send_json_error(__('权限不足', 'zib_language'));
-        }
-        wp_send_json_error(array('message' => __('权限不足', 'zib_language')));
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     if ($type === 'term' && !current_user_can('edit_term', $id)) {
         if (function_exists('zib_send_json_error')) {
-<<<<<<< HEAD
             zib_send_json_error(__('权限不足', 'wanyesea-ai'));
         }
         wp_send_json_error(array('message' => __('权限不足', 'wanyesea-ai')));
-=======
-            zib_send_json_error(__('权限不足', 'zib_language'));
-        }
-        wp_send_json_error(array('message' => __('权限不足', 'zib_language')));
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     $payload = wanyesea_ai_zib_seo_get_cached_response($type, $id);

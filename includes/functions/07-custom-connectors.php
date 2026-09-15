@@ -6,15 +6,9 @@ if (!defined('ABSPATH')) {
 /**
  * 自定义 Connector（方案 B）：注册到 WordPress 官方「设置 → 连接」页，并与本插件选项双向同步 API Key。
  */
-<<<<<<< HEAD
 final class WanYesea_AI_Custom_Connectors {
 
     const PLUGIN_FILE = 'WanYesea-AI/wanyesea-ai.php';
-=======
-final class Wanyesea_AI_Custom_Connectors {
-
-    const PLUGIN_FILE = 'WanYesea-AI/index.php';
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     /**
      * @return array<string, array{
@@ -156,11 +150,7 @@ final class Wanyesea_AI_Custom_Connectors {
         if (!$def || empty($def['logo'])) {
             return '';
         }
-<<<<<<< HEAD
         return WANYESEA_AI_URL . '/' . ltrim($def['logo'], '/');
-=======
-        return WanYesea_AI_url . '/' . ltrim($def['logo'], '/');
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     public static function boot() {
@@ -214,12 +204,7 @@ final class Wanyesea_AI_Custom_Connectors {
             );
         }
 
-<<<<<<< HEAD
         add_action('wanyesea_ai_options_saved', array(__CLASS__, 'on_csf_saved'), 10, 1);
-=======
-        add_filter('csf_WanYesea_AI_save', array(__CLASS__, 'filter_csf_save'), 10, 2);
-        add_action('csf_WanYesea_AI_saved', array(__CLASS__, 'on_csf_saved'), 10, 1);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     /**
@@ -241,11 +226,7 @@ final class Wanyesea_AI_Custom_Connectors {
                 'plugin'         => array(
                     'file'      => self::PLUGIN_FILE,
                     'is_active' => static function () {
-<<<<<<< HEAD
                         return defined('WANYESEA_AI_PATH');
-=======
-                        return defined('WanYesea_AI_path');
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
                     },
                 ),
                 'authentication' => array(
@@ -273,11 +254,7 @@ final class Wanyesea_AI_Custom_Connectors {
         }
 
         $field   = self::option_field_id($provider_id);
-<<<<<<< HEAD
         $options = get_option(wanyesea_ai_option_name(), array());
-=======
-        $options = get_option('WanYesea_AI', array());
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if (!is_array($options)) {
             $options = array();
         }
@@ -290,11 +267,7 @@ final class Wanyesea_AI_Custom_Connectors {
         }
 
         $options[$field] = $incoming;
-<<<<<<< HEAD
         update_option(wanyesea_ai_option_name(), $options, false);
-=======
-        update_option('WanYesea_AI', $options, false);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     /**
@@ -303,11 +276,7 @@ final class Wanyesea_AI_Custom_Connectors {
      */
     public static function filter_csf_save($data, $instance) {
         unset($instance);
-<<<<<<< HEAD
         $old = get_option(wanyesea_ai_option_name(), array());
-=======
-        $old = get_option('WanYesea_AI', array());
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if (!is_array($old)) {
             $old = array();
         }
@@ -354,17 +323,12 @@ final class Wanyesea_AI_Custom_Connectors {
     }
 }
 
-<<<<<<< HEAD
 add_action('plugins_loaded', array('WanYesea_AI_Custom_Connectors', 'boot'), 15);
-=======
-add_action('plugins_loaded', array('Wanyesea_AI_Custom_Connectors', 'boot'), 15);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
 /**
  * 将本插件选项中的自定义 Connector 密钥同步到 WordPress Connectors 选项（供连接页「已连接」判定）。
  */
 function wanyesea_ai_sync_custom_connector_keys_to_wp_options() {
-<<<<<<< HEAD
     if (!class_exists('WanYesea_AI_Custom_Connectors')) {
         return;
     }
@@ -375,18 +339,6 @@ function wanyesea_ai_sync_custom_connector_keys_to_wp_options() {
             continue;
         }
         $key = WanYesea_AI_Custom_Connectors::get_api_key($provider_id);
-=======
-    if (!class_exists('Wanyesea_AI_Custom_Connectors')) {
-        return;
-    }
-
-    foreach (Wanyesea_AI_Custom_Connectors::provider_ids() as $provider_id) {
-        $wp_option = Wanyesea_AI_Custom_Connectors::wp_option_name($provider_id);
-        if ($wp_option === '') {
-            continue;
-        }
-        $key = Wanyesea_AI_Custom_Connectors::get_api_key($provider_id);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if ($key === '') {
             continue;
         }
@@ -403,19 +355,11 @@ add_action('plugins_loaded', 'wanyesea_ai_sync_custom_connector_keys_to_wp_optio
  * @return list<string>
  */
 function wanyesea_ai_custom_connect_provider_ids() {
-<<<<<<< HEAD
     return WanYesea_AI_Custom_Connectors::provider_ids();
 }
 
 function wanyesea_ai_is_custom_connect_provider($provider_id) {
     return WanYesea_AI_Custom_Connectors::is_custom_provider($provider_id);
-=======
-    return Wanyesea_AI_Custom_Connectors::provider_ids();
-}
-
-function wanyesea_ai_is_custom_connect_provider($provider_id) {
-    return Wanyesea_AI_Custom_Connectors::is_custom_provider($provider_id);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 }
 
 add_filter('wanyesea_ai_connect_provider_ids', function ($ids) {
@@ -429,9 +373,5 @@ add_filter('wanyesea_ai_official_base_urls', function ($urls) {
     if (!is_array($urls)) {
         $urls = array();
     }
-<<<<<<< HEAD
     return array_merge($urls, WanYesea_AI_Custom_Connectors::official_base_urls());
-=======
-    return array_merge($urls, Wanyesea_AI_Custom_Connectors::official_base_urls());
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 });

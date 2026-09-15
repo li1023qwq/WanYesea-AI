@@ -21,15 +21,9 @@ use WordPress\AiClient\Providers\Models\Enums\CapabilityEnum;
  */
 if (class_exists('WordPress\OpenAiAiProvider\Provider\OpenAiProvider')
     && class_exists('WordPress\OpenAiAiProvider\Metadata\OpenAiModelMetadataDirectory')
-<<<<<<< HEAD
     && class_exists('WanYesea_AI_OpenAi_Compatible_Text_Generation_Model')) {
 
     final class WanYesea_AI_Relay_OpenAi_Provider extends WordPress\OpenAiAiProvider\Provider\OpenAiProvider {
-=======
-    && class_exists('Wanyesea_AI_OpenAi_Compatible_Text_Generation_Model')) {
-
-    final class Wanyesea_AI_Relay_OpenAi_Provider extends WordPress\OpenAiAiProvider\Provider\OpenAiProvider {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
         protected static function createModel(
             ModelMetadata $modelMetadata,
@@ -37,11 +31,7 @@ if (class_exists('WordPress\OpenAiAiProvider\Provider\OpenAiProvider')
         ): ModelInterface {
             foreach ($modelMetadata->getSupportedCapabilities() as $capability) {
                 if ($capability->isTextGeneration()) {
-<<<<<<< HEAD
                     return new WanYesea_AI_OpenAi_Compatible_Text_Generation_Model(
-=======
-                    return new Wanyesea_AI_OpenAi_Compatible_Text_Generation_Model(
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
                         $modelMetadata,
                         $providerMetadata,
                         WordPress\OpenAiAiProvider\Provider\OpenAiProvider::class
@@ -61,11 +51,7 @@ if (class_exists('WordPress\OpenAiAiProvider\Provider\OpenAiProvider')
         }
 
         protected static function createModelMetadataDirectory(): ModelMetadataDirectoryInterface {
-<<<<<<< HEAD
             return new WanYesea_AI_Relay_Official_Model_Metadata_Directory(
-=======
-            return new Wanyesea_AI_Relay_Official_Model_Metadata_Directory(
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
                 new WordPress\OpenAiAiProvider\Metadata\OpenAiModelMetadataDirectory(),
                 'openai'
             );
@@ -75,11 +61,7 @@ if (class_exists('WordPress\OpenAiAiProvider\Provider\OpenAiProvider')
          * 有 API Key 即视为已配置，避免「未校验」导致 Registry 拒绝列出中转模型。
          */
         protected static function createProviderAvailability(): ProviderAvailabilityInterface {
-<<<<<<< HEAD
             return new WanYesea_AI_Api_Key_Or_List_Models_Provider_Availability(
-=======
-            return new Wanyesea_AI_Api_Key_Or_List_Models_Provider_Availability(
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
                 static::modelMetadataDirectory(),
                 'openai'
             );
@@ -136,11 +118,7 @@ function wanyesea_ai_get_registry_provider_request_authentication($provider_id) 
     );
 }
 
-<<<<<<< HEAD
 final class WanYesea_AI_Relay_Official_Model_Metadata_Directory implements
-=======
-final class Wanyesea_AI_Relay_Official_Model_Metadata_Directory implements
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     ModelMetadataDirectoryInterface,
     WithHttpTransporterInterface,
     WithRequestAuthenticationInterface {
@@ -291,13 +269,8 @@ final class Wanyesea_AI_Relay_Official_Model_Metadata_Directory implements
 function wanyesea_ai_relay_official_provider_class_map() {
     $map = array();
 
-<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Relay_OpenAi_Provider')) {
         $map['openai'] = 'WanYesea_AI_Relay_OpenAi_Provider';
-=======
-    if (class_exists('Wanyesea_AI_Relay_OpenAi_Provider')) {
-        $map['openai'] = 'Wanyesea_AI_Relay_OpenAi_Provider';
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     } elseif (class_exists('WordPress\OpenAiAiProvider\Provider\OpenAiProvider')) {
         $map['openai'] = 'WordPress\OpenAiAiProvider\Provider\OpenAiProvider';
     }
@@ -342,27 +315,18 @@ function wanyesea_ai_register_relay_openai_provider() {
     if (!wanyesea_ai_relay_is_provider_active('openai')) {
         return;
     }
-<<<<<<< HEAD
     if (!class_exists('WanYesea_AI_Relay_OpenAi_Provider') || !class_exists('WordPress\AiClient\AiClient')) {
-=======
-    if (!class_exists('Wanyesea_AI_Relay_OpenAi_Provider') || !class_exists('WordPress\AiClient\AiClient')) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return;
     }
 
     try {
         $registry = WordPress\AiClient\AiClient::defaultRegistry();
-<<<<<<< HEAD
         $registry->registerProvider('WanYesea_AI_Relay_OpenAi_Provider');
-=======
-        $registry->registerProvider('Wanyesea_AI_Relay_OpenAi_Provider');
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     } catch (Throwable $e) {
         return;
     }
 
     wanyesea_ai_clear_provider_static_caches(array(
-<<<<<<< HEAD
         'WanYesea_AI_Relay_OpenAi_Provider',
         'WordPress\OpenAiAiProvider\Provider\OpenAiProvider',
     ));
@@ -373,18 +337,6 @@ function wanyesea_ai_register_relay_openai_provider() {
 
     if (class_exists('WanYesea_AI_Connectors')) {
         WanYesea_AI_Connectors::inject_ai_client_auth();
-=======
-        'Wanyesea_AI_Relay_OpenAi_Provider',
-        'WordPress\OpenAiAiProvider\Provider\OpenAiProvider',
-    ));
-
-    if (class_exists('Wanyesea_AI_Relay_Official_Model_Metadata_Directory')) {
-        Wanyesea_AI_Relay_Official_Model_Metadata_Directory::clearMergedMapCache('openai');
-    }
-
-    if (class_exists('Wanyesea_AI_Connectors')) {
-        Wanyesea_AI_Connectors::inject_ai_client_auth();
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 }
 
@@ -545,11 +497,7 @@ function wanyesea_ai_relay_openai_direct_chat_completions($model_id, $prompt, $m
  */
 function wanyesea_ai_create_relay_openai_text_model_for_id($model_id) {
     $model_id = wanyesea_ai_normalize_model_id($model_id);
-<<<<<<< HEAD
     if ($model_id === '' || !class_exists('WanYesea_AI_Relay_OpenAi_Provider')) {
-=======
-    if ($model_id === '' || !class_exists('Wanyesea_AI_Relay_OpenAi_Provider')) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return null;
     }
 
@@ -559,15 +507,9 @@ function wanyesea_ai_create_relay_openai_text_model_for_id($model_id) {
 
     try {
         $metadata = wanyesea_ai_build_relay_chat_text_model_metadata($model_id);
-<<<<<<< HEAD
         $model    = new WanYesea_AI_OpenAi_Compatible_Text_Generation_Model(
             $metadata,
             WanYesea_AI_Relay_OpenAi_Provider::metadata(),
-=======
-        $model    = new Wanyesea_AI_OpenAi_Compatible_Text_Generation_Model(
-            $metadata,
-            Wanyesea_AI_Relay_OpenAi_Provider::metadata(),
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             WordPress\OpenAiAiProvider\Provider\OpenAiProvider::class
         );
 
@@ -729,13 +671,8 @@ function wanyesea_ai_normalize_model_id($model_id) {
  * 是否对该厂商启用 API 中转（官方 openai 等）。
  */
 function wanyesea_ai_relay_is_provider_active($provider_id) {
-<<<<<<< HEAD
     return class_exists('WanYesea_AI_Relay')
         && WanYesea_AI_Relay::is_provider_active(sanitize_key((string) $provider_id));
-=======
-    return class_exists('Wanyesea_AI_Relay')
-        && Wanyesea_AI_Relay::is_provider_active(sanitize_key((string) $provider_id));
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 }
 
 /**
@@ -743,13 +680,8 @@ function wanyesea_ai_relay_is_provider_active($provider_id) {
  */
 function wanyesea_ai_probe_models_classified_reset($provider_id = '') {
     $GLOBALS['wanyesea_ai_probe_models_classified_cache'] = array();
-<<<<<<< HEAD
     if ($provider_id !== '' && class_exists('WanYesea_AI_Relay_Official_Model_Metadata_Directory')) {
         WanYesea_AI_Relay_Official_Model_Metadata_Directory::clearMergedMapCache($provider_id);
-=======
-    if ($provider_id !== '' && class_exists('Wanyesea_AI_Relay_Official_Model_Metadata_Directory')) {
-        Wanyesea_AI_Relay_Official_Model_Metadata_Directory::clearMergedMapCache($provider_id);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 }
 
@@ -773,13 +705,8 @@ function wanyesea_ai_probe_models_classified($provider_id, $force_refresh = fals
 
     if ($force_refresh) {
         unset($cache[$provider_id]);
-<<<<<<< HEAD
         if (class_exists('WanYesea_AI_Relay_Official_Model_Metadata_Directory')) {
             WanYesea_AI_Relay_Official_Model_Metadata_Directory::clearMergedMapCache($provider_id);
-=======
-        if (class_exists('Wanyesea_AI_Relay_Official_Model_Metadata_Directory')) {
-            Wanyesea_AI_Relay_Official_Model_Metadata_Directory::clearMergedMapCache($provider_id);
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         }
     }
 
@@ -1004,29 +931,17 @@ function wanyesea_ai_replace_provider_metadata_directory($class_name, ModelMetad
 function wanyesea_ai_wrap_relay_official_metadata_directories() {
     static $wrapped = array();
 
-<<<<<<< HEAD
     if (!class_exists('WanYesea_AI_Relay') || !WanYesea_AI_Relay::is_enabled()) {
         return;
     }
 
     if (wanyesea_ai_relay_is_provider_active('openai') && class_exists('WanYesea_AI_Relay_OpenAi_Provider')) {
-=======
-    if (!class_exists('Wanyesea_AI_Relay') || !Wanyesea_AI_Relay::is_enabled()) {
-        return;
-    }
-
-    if (wanyesea_ai_relay_is_provider_active('openai') && class_exists('Wanyesea_AI_Relay_OpenAi_Provider')) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         wanyesea_ai_register_relay_openai_provider();
         return;
     }
 
     foreach (wanyesea_ai_relay_official_provider_class_map() as $provider_id => $class_name) {
-<<<<<<< HEAD
         if (!WanYesea_AI_Relay::is_provider_active($provider_id)) {
-=======
-        if (!Wanyesea_AI_Relay::is_provider_active($provider_id)) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             continue;
         }
         if ($provider_id === 'openai') {
@@ -1045,22 +960,14 @@ function wanyesea_ai_wrap_relay_official_metadata_directories() {
             continue;
         }
 
-<<<<<<< HEAD
         if ($inner instanceof WanYesea_AI_Relay_Official_Model_Metadata_Directory) {
-=======
-        if ($inner instanceof Wanyesea_AI_Relay_Official_Model_Metadata_Directory) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             $wrapped[$provider_id] = true;
             continue;
         }
 
         wanyesea_ai_replace_provider_metadata_directory(
             $class_name,
-<<<<<<< HEAD
             new WanYesea_AI_Relay_Official_Model_Metadata_Directory($inner, $provider_id)
-=======
-            new Wanyesea_AI_Relay_Official_Model_Metadata_Directory($inner, $provider_id)
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         );
 
         $wrapped[$provider_id] = true;
@@ -1075,21 +982,13 @@ function wanyesea_ai_prepend_relay_official_text_models($preferred_models) {
         $preferred_models = array();
     }
 
-<<<<<<< HEAD
     if (!class_exists('WanYesea_AI_Relay') || !WanYesea_AI_Relay::is_enabled()) {
-=======
-    if (!class_exists('Wanyesea_AI_Relay') || !Wanyesea_AI_Relay::is_enabled()) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return $preferred_models;
     }
 
     $prepend = array();
     foreach (array_keys(wanyesea_ai_relay_official_provider_class_map()) as $provider_id) {
-<<<<<<< HEAD
         if (!WanYesea_AI_Relay::is_provider_active($provider_id)) {
-=======
-        if (!Wanyesea_AI_Relay::is_provider_active($provider_id)) {
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             continue;
         }
         if (function_exists('wanyesea_ai_get_connector_api_key_resolved')

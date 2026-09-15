@@ -274,22 +274,13 @@ function wanyesea_ai_enqueue_editorial_notes_label_i18n() {
         return;
     }
 
-<<<<<<< HEAD
     $asset_ver = class_exists('WanYesea_AI_Config')
         ? WanYesea_AI_Config::get_asset_version()
-=======
-    $asset_ver = class_exists('Wanyesea_AI_Config')
-        ? Wanyesea_AI_Config::get_asset_version()
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         : '1.2.3';
 
     wp_enqueue_script(
         'wanyesea-ai-editorial-notes-i18n',
-<<<<<<< HEAD
         WANYESEA_AI_URL . 'assets/wanyesea-ai-editorial-notes-i18n.js',
-=======
-        WanYesea_AI_url . 'assets/wanyesea-ai-editorial-notes-i18n.js',
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         array(),
         $asset_ver,
         true

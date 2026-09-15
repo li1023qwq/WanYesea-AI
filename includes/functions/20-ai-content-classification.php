@@ -48,22 +48,13 @@ function wanyesea_ai_enqueue_content_classification_wordcount_fix($hook_suffix) 
 
     wp_enqueue_script('wp-wordcount');
 
-<<<<<<< HEAD
     $asset_ver = class_exists('WanYesea_AI_Config')
         ? WanYesea_AI_Config::get_asset_version()
-=======
-    $asset_ver = class_exists('Wanyesea_AI_Config')
-        ? Wanyesea_AI_Config::get_asset_version()
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         : '1.0.0';
 
     wp_enqueue_script(
         'wanyesea-ai-content-classification',
-<<<<<<< HEAD
         WANYESEA_AI_URL . 'assets/wanyesea-ai-content-classification.js',
-=======
-        WanYesea_AI_url . 'assets/wanyesea-ai-content-classification.js',
->>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         array('wp-wordcount'),
         $asset_ver,
         false
