@@ -54,7 +54,11 @@
 |------|---------|
 | WordPress | 7.0+ |
 | PHP | 7.4+ |
+<<<<<<< HEAD
 | Theme / UI | Prefer **WanYesea UI** card admin (CSF no longer required) |
+=======
+| Theme | Zibll (CSF framework required) |
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 | Dependency | Official [WordPress AI plugin](https://github.com/WordPress/ai) |
 
 ## Usage
@@ -179,7 +183,11 @@ Edit **`.distignore`** at the plugin root to add or remove excluded paths.
 <details>
 <summary><strong>Settings page missing or unstyled?</strong></summary>
 
+<<<<<<< HEAD
 Enable **WanYesea UI** for the unified card settings UI. The old Settings → AI Test page redirects to this plugin’s **AI Test** tab.
+=======
+Requires the **Zibll theme** and its CSF options framework.
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 </details>
 
 <details>

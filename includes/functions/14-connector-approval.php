@@ -7,10 +7,17 @@ if (!defined('ABSPATH')) {
  * 为晚夜深秋·AI 插件自动通过 WordPress AI「Connector 审批」。
  *
  * 官方 ai 插件会拦截携带 API Key 的出站请求：若调用方插件未获批准使用该 Connector，则返回
+<<<<<<< HEAD
  * wpai_connector_not_approved（例如 DeepSeek 未被 WanYesea-AI/wanyesea-ai.php 批准）。
  */
 function wanyesea_ai_connector_approval_basename() {
     return wanyesea_ai_plugin_basename();
+=======
+ * wpai_connector_not_approved（例如 DeepSeek 未被 WanYesea-AI/index.php 批准）。
+ */
+function wanyesea_ai_connector_approval_basename() {
+    return plugin_basename(WanYesea_AI_path . 'index.php');
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 }
 
 /**
@@ -21,14 +28,20 @@ function wanyesea_ai_connector_approval_ids() {
 
     if (function_exists('wanyesea_ai_connect_provider_ids')) {
         $ids = wanyesea_ai_connect_provider_ids();
+<<<<<<< HEAD
     } elseif (class_exists('WanYesea_AI_Connectors')) {
         $ids = WanYesea_AI_Connectors::provider_ids();
+=======
+    } elseif (class_exists('Wanyesea_AI_Connectors')) {
+        $ids = Wanyesea_AI_Connectors::provider_ids();
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     return apply_filters('wanyesea_ai_connector_approval_ids', $ids);
 }
 
 /**
+<<<<<<< HEAD
  * 是否允许本插件自行批准 Connector。
  *
  * 官方 Connector 审批的设计意图是由站点管理员逐项批准；本插件默认代为批准以开箱即用，
@@ -48,6 +61,11 @@ function wanyesea_ai_approve_connectors_for_plugin() {
         return;
     }
 
+=======
+ * 将本插件标记为已批准使用所列 Connector（幂等）。
+ */
+function wanyesea_ai_approve_connectors_for_plugin() {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     if (!class_exists('WordPress\AI\Connector_Approval\Approvals_Store')) {
         return;
     }
@@ -85,10 +103,13 @@ function wanyesea_ai_official_ai_plugin_basename() {
  * 为官方 ai 插件批准本站点已注册的 Connector，避免设置页拉取 /models 时被 Connector 审批拦截。
  */
 function wanyesea_ai_approve_connectors_for_official_ai_plugin() {
+<<<<<<< HEAD
     if (!wanyesea_ai_auto_approve_connectors_enabled()) {
         return;
     }
 
+=======
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     if (!class_exists('WordPress\AI\Connector_Approval\Approvals_Store')) {
         return;
     }

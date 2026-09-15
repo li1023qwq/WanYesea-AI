@@ -174,8 +174,13 @@ function wanyesea_ai_post_draft_provider_model_hint($provider_id) {
         return '';
     }
 
+<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Custom_Connectors')) {
         $defs = WanYesea_AI_Custom_Connectors::definitions();
+=======
+    if (class_exists('Wanyesea_AI_Custom_Connectors')) {
+        $defs = Wanyesea_AI_Custom_Connectors::definitions();
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if (isset($defs[$provider_id]['preferred_model_hint'])) {
             $hint = trim((string) $defs[$provider_id]['preferred_model_hint']);
             if ($hint !== '') {
@@ -1994,12 +1999,20 @@ function wanyesea_ai_post_draft_enqueue_assets($hook_suffix) {
         return;
     }
 
+<<<<<<< HEAD
     $ver       = WanYesea_AI_Config::get_asset_version();
+=======
+    $ver       = Wanyesea_AI_Config::get_asset_version();
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     $post_type = isset($GLOBALS['typenow']) ? (string) $GLOBALS['typenow'] : 'post';
 
     wp_enqueue_style(
         'wanyesea-ai-post-draft',
+<<<<<<< HEAD
         WANYESEA_AI_URL . '/assets/wanyesea-ai-post-draft.css',
+=======
+        WanYesea_AI_url . '/assets/wanyesea-ai-post-draft.css',
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         array(),
         $ver
     );
@@ -2008,7 +2021,11 @@ function wanyesea_ai_post_draft_enqueue_assets($hook_suffix) {
 
     wp_enqueue_script(
         'wanyesea-ai-post-draft',
+<<<<<<< HEAD
         WANYESEA_AI_URL . '/assets/wanyesea-ai-post-draft.js',
+=======
+        WanYesea_AI_url . '/assets/wanyesea-ai-post-draft.js',
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         array('wp-api-fetch'),
         $ver,
         true
@@ -2031,7 +2048,11 @@ function wanyesea_ai_post_draft_enqueue_assets($hook_suffix) {
                 : null,
             'maxCount'   => wanyesea_ai_post_draft_max_count(),
             'defaultCount' => 1,
+<<<<<<< HEAD
             'settingsUrl'=> admin_url('admin.php?page=' . WANYESEA_AI_SLUG),
+=======
+            'settingsUrl'=> admin_url('admin.php?page=WanYesea_AI'),
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             'i18n'       => array(
                 'button'          => 'AI 草稿',
                 'title'           => 'AI 文章草稿',
@@ -2212,11 +2233,19 @@ function wanyesea_ai_post_draft_enqueue_frontend_notice_assets() {
         return;
     }
 
+<<<<<<< HEAD
     $ver = WanYesea_AI_Config::get_asset_version();
 
     wp_enqueue_style(
         'wanyesea-ai-post-notice',
         WANYESEA_AI_URL . '/assets/wanyesea-ai-post-notice.css',
+=======
+    $ver = Wanyesea_AI_Config::get_asset_version();
+
+    wp_enqueue_style(
+        'wanyesea-ai-post-notice',
+        WanYesea_AI_url . '/assets/wanyesea-ai-post-notice.css',
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         array(),
         $ver
     );
@@ -2224,7 +2253,11 @@ function wanyesea_ai_post_draft_enqueue_frontend_notice_assets() {
     if (function_exists('wanyesea_ai_is_zibll_active') && wanyesea_ai_is_zibll_active()) {
         wp_enqueue_script(
             'wanyesea-ai-post-notice',
+<<<<<<< HEAD
             WANYESEA_AI_URL . '/assets/wanyesea-ai-post-notice.js',
+=======
+            WanYesea_AI_url . '/assets/wanyesea-ai-post-notice.js',
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             array(),
             $ver,
             true

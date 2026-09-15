@@ -154,7 +154,11 @@ function wanyesea_ai_build_openai_compatible_image_model_metadata(array $items, 
     }
 
     if ($models === array() && $provider_id === 'sensenova') {
+<<<<<<< HEAD
         $defs = class_exists('WanYesea_AI_Custom_Connectors') ? WanYesea_AI_Custom_Connectors::definitions() : array();
+=======
+        $defs = class_exists('Wanyesea_AI_Custom_Connectors') ? Wanyesea_AI_Custom_Connectors::definitions() : array();
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         $def  = isset($defs['sensenova']) && is_array($defs['sensenova']) ? $defs['sensenova'] : array();
         $hint = !empty($def['preferred_image_model_hint'])
             ? trim((string) $def['preferred_image_model_hint'])
@@ -174,7 +178,11 @@ function wanyesea_ai_build_openai_compatible_image_model_metadata(array $items, 
 /**
  * 解析出图 HTTP 超时（须传入 Request，否则 WordPress HTTP 默认 5 秒会触发 cURL 28）。
  *
+<<<<<<< HEAD
  * @param WanYesea_AI_OpenAi_Compatible_Image_Generation_Model $model
+=======
+ * @param Wanyesea_AI_OpenAi_Compatible_Image_Generation_Model $model
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
  */
 function wanyesea_ai_resolve_image_request_options($model) {
     $provider_id = '';
@@ -280,6 +288,7 @@ function wanyesea_ai_normalize_image_choice_for_inline(array $choiceData, $expec
 /**
  * OpenAI 兼容 images/generations 出图模型。
  */
+<<<<<<< HEAD
 class WanYesea_AI_OpenAi_Compatible_Image_Generation_Model extends AbstractOpenAiCompatibleImageGenerationModel {
 
     /** @var class-string<WanYesea_AI_Custom_Api_Provider_Base> */
@@ -287,6 +296,15 @@ class WanYesea_AI_OpenAi_Compatible_Image_Generation_Model extends AbstractOpenA
 
     /**
      * @param class-string<WanYesea_AI_Custom_Api_Provider_Base> $provider_class
+=======
+class Wanyesea_AI_OpenAi_Compatible_Image_Generation_Model extends AbstractOpenAiCompatibleImageGenerationModel {
+
+    /** @var class-string<Wanyesea_AI_Custom_Api_Provider_Base> */
+    private $provider_class;
+
+    /**
+     * @param class-string<Wanyesea_AI_Custom_Api_Provider_Base> $provider_class
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
      */
     public function __construct($model_metadata, $provider_metadata, $provider_class) {
         parent::__construct($model_metadata, $provider_metadata);
@@ -307,10 +325,17 @@ class WanYesea_AI_OpenAi_Compatible_Image_Generation_Model extends AbstractOpenA
 /**
  * SenseNova U1 Fast 信息图出图（官方尺寸映射，默认 URL 响应）。
  */
+<<<<<<< HEAD
 final class WanYesea_AI_Sensenova_Image_Generation_Model extends WanYesea_AI_OpenAi_Compatible_Image_Generation_Model {
 
     /**
      * @param class-string<WanYesea_AI_Custom_Api_Provider_Base> $provider_class
+=======
+final class Wanyesea_AI_Sensenova_Image_Generation_Model extends Wanyesea_AI_OpenAi_Compatible_Image_Generation_Model {
+
+    /**
+     * @param class-string<Wanyesea_AI_Custom_Api_Provider_Base> $provider_class
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
      */
     public function __construct($model_metadata, $provider_metadata, $provider_class) {
         parent::__construct($model_metadata, $provider_metadata, $provider_class);
@@ -388,10 +413,17 @@ function wanyesea_ai_create_custom_image_generation_model($model_metadata, $prov
         : '';
 
     if ($provider_id === 'sensenova') {
+<<<<<<< HEAD
         return new WanYesea_AI_Sensenova_Image_Generation_Model($model_metadata, $provider_metadata, $provider_class);
     }
 
     return new WanYesea_AI_OpenAi_Compatible_Image_Generation_Model($model_metadata, $provider_metadata, $provider_class);
+=======
+        return new Wanyesea_AI_Sensenova_Image_Generation_Model($model_metadata, $provider_metadata, $provider_class);
+    }
+
+    return new Wanyesea_AI_OpenAi_Compatible_Image_Generation_Model($model_metadata, $provider_metadata, $provider_class);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 }
 
 /**
@@ -411,7 +443,11 @@ function wanyesea_ai_custom_provider_models_fallback_map($provider_id) {
         return array();
     }
 
+<<<<<<< HEAD
     $defs = class_exists('WanYesea_AI_Custom_Connectors') ? WanYesea_AI_Custom_Connectors::definitions() : array();
+=======
+    $defs = class_exists('Wanyesea_AI_Custom_Connectors') ? Wanyesea_AI_Custom_Connectors::definitions() : array();
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     $def  = isset($defs['sensenova']) && is_array($defs['sensenova']) ? $defs['sensenova'] : array();
 
     $text_hint  = !empty($def['preferred_model_hint']) ? trim((string) $def['preferred_model_hint']) : 'sensenova-6.7-flash-lite';
@@ -519,8 +555,13 @@ function wanyesea_ai_get_image_model_hint_for_provider($provider_id) {
 
     if (function_exists('wanyesea_ai_is_custom_connect_provider')
         && wanyesea_ai_is_custom_connect_provider($provider_id)
+<<<<<<< HEAD
         && class_exists('WanYesea_AI_Custom_Connectors')) {
         $defs = WanYesea_AI_Custom_Connectors::definitions();
+=======
+        && class_exists('Wanyesea_AI_Custom_Connectors')) {
+        $defs = Wanyesea_AI_Custom_Connectors::definitions();
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         $def  = isset($defs[$provider_id]) && is_array($defs[$provider_id]) ? $defs[$provider_id] : array();
         if (!empty($def['preferred_image_model_hint'])) {
             return trim((string) $def['preferred_image_model_hint']);
@@ -638,8 +679,13 @@ function wanyesea_ai_get_provider_image_model_preferences($provider_id, $allow_n
         $model_ids = array_slice($model_ids, 0, 1);
     }
 
+<<<<<<< HEAD
     if ($allow_network && class_exists('WanYesea_AI_OpenAi_Compatible_Model_Metadata_Directory')) {
         $endpoint_default = WanYesea_AI_OpenAi_Compatible_Model_Metadata_Directory::getLastListedDefaultModelId($provider_id);
+=======
+    if ($allow_network && class_exists('Wanyesea_AI_OpenAi_Compatible_Model_Metadata_Directory')) {
+        $endpoint_default = Wanyesea_AI_OpenAi_Compatible_Model_Metadata_Directory::getLastListedDefaultModelId($provider_id);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if ($endpoint_default !== ''
             && $endpoint_default !== $model_ids[0]
             && !in_array($endpoint_default, $model_ids, true)) {

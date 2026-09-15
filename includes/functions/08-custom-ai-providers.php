@@ -24,7 +24,11 @@ use WordPress\AiClient\Providers\Models\DTO\ModelMetadata;
  *
  * @see https://platform.xiaomimimo.com/docs/zh-CN/quick-start/first-api-call
  */
+<<<<<<< HEAD
 final class WanYesea_AI_Mimo_Api_Key_Authentication extends ApiKeyRequestAuthentication {
+=======
+final class Wanyesea_AI_Mimo_Api_Key_Authentication extends ApiKeyRequestAuthentication {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     public function authenticateRequest(Request $request): Request {
         return $request->withHeader('api-key', $this->getApiKey());
@@ -34,7 +38,11 @@ final class WanYesea_AI_Mimo_Api_Key_Authentication extends ApiKeyRequestAuthent
 /**
  * 已配置 API Key 即视为可用；否则回退到拉取 /models 的可用性检测。
  */
+<<<<<<< HEAD
 final class WanYesea_AI_Api_Key_Or_List_Models_Provider_Availability implements ProviderAvailabilityInterface {
+=======
+final class Wanyesea_AI_Api_Key_Or_List_Models_Provider_Availability implements ProviderAvailabilityInterface {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     /** @var ListModelsApiBasedProviderAvailability */
     private $list_models_availability;
@@ -104,7 +112,11 @@ function wanyesea_ai_create_custom_provider_authentication($provider_id, $api_ke
     }
 
     if ($provider_id === 'xiaomi') {
+<<<<<<< HEAD
         return new WanYesea_AI_Mimo_Api_Key_Authentication($api_key);
+=======
+        return new Wanyesea_AI_Mimo_Api_Key_Authentication($api_key);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     return new WordPress\AiClient\Providers\Http\DTO\ApiKeyRequestAuthentication($api_key);
@@ -113,7 +125,11 @@ function wanyesea_ai_create_custom_provider_authentication($provider_id, $api_ke
 /**
  * 自定义厂商 AI Client Provider 基类。
  */
+<<<<<<< HEAD
 abstract class WanYesea_AI_Custom_Api_Provider_Base extends AbstractApiProvider {
+=======
+abstract class Wanyesea_AI_Custom_Api_Provider_Base extends AbstractApiProvider {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     /** @return string */
     public static function providerId() {
@@ -128,7 +144,11 @@ abstract class WanYesea_AI_Custom_Api_Provider_Base extends AbstractApiProvider 
      */
     protected static function providerDefinition() {
         $id   = static::providerIdValue();
+<<<<<<< HEAD
         $defs = WanYesea_AI_Custom_Connectors::definitions();
+=======
+        $defs = Wanyesea_AI_Custom_Connectors::definitions();
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return isset($defs[$id]) && is_array($defs[$id]) ? $defs[$id] : array();
     }
 
@@ -136,7 +156,11 @@ abstract class WanYesea_AI_Custom_Api_Provider_Base extends AbstractApiProvider 
      * 供 WP AI Client / Connector 审批与 OpenAI 兼容 API 请求；须配置真实官方根地址（见 07-custom-connectors definitions）。
      */
     protected static function baseUrl(): string {
+<<<<<<< HEAD
         $url = WanYesea_AI_Custom_Connectors::get_official_base_url(static::providerId());
+=======
+        $url = Wanyesea_AI_Custom_Connectors::get_official_base_url(static::providerId());
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if ($url !== '') {
             return $url;
         }
@@ -167,27 +191,43 @@ abstract class WanYesea_AI_Custom_Api_Provider_Base extends AbstractApiProvider 
         }
         if (version_compare(AiClient::VERSION, '1.3.0', '>=')) {
             $logo = isset($def['logo']) ? (string) $def['logo'] : '';
+<<<<<<< HEAD
             $args[] = $logo !== '' ? WANYESEA_AI_PATH . ltrim($logo, '/\\') : null;
+=======
+            $args[] = $logo !== '' ? WanYesea_AI_path . ltrim($logo, '/\\') : null;
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         }
 
         return new ProviderMetadata(...$args);
     }
 
     protected static function createProviderAvailability(): ProviderAvailabilityInterface {
+<<<<<<< HEAD
         return new WanYesea_AI_Api_Key_Or_List_Models_Provider_Availability(
+=======
+        return new Wanyesea_AI_Api_Key_Or_List_Models_Provider_Availability(
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             static::modelMetadataDirectory(),
             static::providerId()
         );
     }
 
     protected static function createModelMetadataDirectory(): ModelMetadataDirectoryInterface {
+<<<<<<< HEAD
         return new WanYesea_AI_OpenAi_Compatible_Model_Metadata_Directory(static::class, static::providerId());
+=======
+        return new Wanyesea_AI_OpenAi_Compatible_Model_Metadata_Directory(static::class, static::providerId());
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     protected static function createModel(ModelMetadata $modelMetadata, ProviderMetadata $providerMetadata): ModelInterface {
         foreach ($modelMetadata->getSupportedCapabilities() as $capability) {
             if ($capability->isTextGeneration()) {
+<<<<<<< HEAD
                 return new WanYesea_AI_OpenAi_Compatible_Text_Generation_Model(
+=======
+                return new Wanyesea_AI_OpenAi_Compatible_Text_Generation_Model(
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
                     $modelMetadata,
                     $providerMetadata,
                     static::class
@@ -208,37 +248,61 @@ abstract class WanYesea_AI_Custom_Api_Provider_Base extends AbstractApiProvider 
     }
 }
 
+<<<<<<< HEAD
 final class WanYesea_AI_Provider_Deepseek extends WanYesea_AI_Custom_Api_Provider_Base {
+=======
+final class Wanyesea_AI_Provider_Deepseek extends Wanyesea_AI_Custom_Api_Provider_Base {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     protected static function providerIdValue() {
         return 'deepseek';
     }
 }
 
+<<<<<<< HEAD
 final class WanYesea_AI_Provider_Moonshot extends WanYesea_AI_Custom_Api_Provider_Base {
+=======
+final class Wanyesea_AI_Provider_Moonshot extends Wanyesea_AI_Custom_Api_Provider_Base {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     protected static function providerIdValue() {
         return 'moonshot';
     }
 }
 
+<<<<<<< HEAD
 final class WanYesea_AI_Provider_Zhipu extends WanYesea_AI_Custom_Api_Provider_Base {
+=======
+final class Wanyesea_AI_Provider_Zhipu extends Wanyesea_AI_Custom_Api_Provider_Base {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     protected static function providerIdValue() {
         return 'zhipu';
     }
 }
 
+<<<<<<< HEAD
 final class WanYesea_AI_Provider_Xiaomi extends WanYesea_AI_Custom_Api_Provider_Base {
+=======
+final class Wanyesea_AI_Provider_Xiaomi extends Wanyesea_AI_Custom_Api_Provider_Base {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     protected static function providerIdValue() {
         return 'xiaomi';
     }
 }
 
+<<<<<<< HEAD
 final class WanYesea_AI_Provider_Nvidia extends WanYesea_AI_Custom_Api_Provider_Base {
+=======
+final class Wanyesea_AI_Provider_Nvidia extends Wanyesea_AI_Custom_Api_Provider_Base {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     protected static function providerIdValue() {
         return 'nvidia';
     }
 }
 
+<<<<<<< HEAD
 final class WanYesea_AI_Provider_Sensenova extends WanYesea_AI_Custom_Api_Provider_Base {
+=======
+final class Wanyesea_AI_Provider_Sensenova extends Wanyesea_AI_Custom_Api_Provider_Base {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     protected static function providerIdValue() {
         return 'sensenova';
     }
@@ -247,19 +311,32 @@ final class WanYesea_AI_Provider_Sensenova extends WanYesea_AI_Custom_Api_Provid
 /**
  * 向 WP AI Client 注册自定义 Provider，供 Connector 审批 / 连接页识别。
  */
+<<<<<<< HEAD
 final class WanYesea_AI_Custom_Ai_Providers {
+=======
+final class Wanyesea_AI_Custom_Ai_Providers {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     /**
      * @return list<class-string>
      */
     public static function provider_classes() {
         $classes = array(
+<<<<<<< HEAD
             WanYesea_AI_Provider_Deepseek::class,
             WanYesea_AI_Provider_Moonshot::class,
             WanYesea_AI_Provider_Zhipu::class,
             WanYesea_AI_Provider_Xiaomi::class,
             WanYesea_AI_Provider_Nvidia::class,
             WanYesea_AI_Provider_Sensenova::class,
+=======
+            Wanyesea_AI_Provider_Deepseek::class,
+            Wanyesea_AI_Provider_Moonshot::class,
+            Wanyesea_AI_Provider_Zhipu::class,
+            Wanyesea_AI_Provider_Xiaomi::class,
+            Wanyesea_AI_Provider_Nvidia::class,
+            Wanyesea_AI_Provider_Sensenova::class,
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         );
 
         return apply_filters('wanyesea_ai_custom_ai_provider_classes', $classes);
@@ -288,4 +365,8 @@ final class WanYesea_AI_Custom_Ai_Providers {
     }
 }
 
+<<<<<<< HEAD
 add_action('init', array('WanYesea_AI_Custom_Ai_Providers', 'register_ai_client_providers'), 5);
+=======
+add_action('init', array('Wanyesea_AI_Custom_Ai_Providers', 'register_ai_client_providers'), 5);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9

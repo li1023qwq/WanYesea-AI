@@ -11,14 +11,24 @@ if (!defined('ABSPATH')) {
  * @return list<string>
  */
 function wanyesea_ai_gateway_text_provider_ids() {
+<<<<<<< HEAD
     if (!class_exists('WanYesea_AI_Gateway_Settings', false)) {
+=======
+    if (!class_exists('Wanyesea_AI_Gateway_Settings', false)) {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return array();
     }
 
     $ids = array();
+<<<<<<< HEAD
     foreach (WanYesea_AI_Gateway_Settings::get_registerable_slots() as $slot_id => $slot) {
         unset($slot);
         $ids[] = WanYesea_AI_Gateway_Settings::provider_id_for_slot($slot_id);
+=======
+    foreach (Wanyesea_AI_Gateway_Settings::get_registerable_slots() as $slot_id => $slot) {
+        unset($slot);
+        $ids[] = Wanyesea_AI_Gateway_Settings::provider_id_for_slot($slot_id);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     return $ids;
@@ -29,16 +39,28 @@ function wanyesea_ai_gateway_text_provider_ids() {
  * @return list<string>
  */
 function wanyesea_ai_gateway_model_ids_for_capability($provider_id, $capability = 'text') {
+<<<<<<< HEAD
     if (!class_exists('WanYesea_AI_Gateway_Settings', false)
         || !WanYesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
+=======
+    if (!class_exists('Wanyesea_AI_Gateway_Settings', false)
+        || !Wanyesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return array();
     }
 
     $capability = $capability === 'image' ? 'image' : 'text';
+<<<<<<< HEAD
     $slot_id    = WanYesea_AI_Gateway_Settings::slot_id_for_provider_id($provider_id);
     $ids        = array();
 
     foreach (WanYesea_AI_Gateway_Settings::get_models($slot_id) as $model) {
+=======
+    $slot_id    = Wanyesea_AI_Gateway_Settings::slot_id_for_provider_id($provider_id);
+    $ids        = array();
+
+    foreach (Wanyesea_AI_Gateway_Settings::get_models($slot_id) as $model) {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         $caps = isset($model['capabilities']) && is_array($model['capabilities'])
             ? $model['capabilities']
             : array();
@@ -61,6 +83,7 @@ function wanyesea_ai_gateway_model_ids_for_capability($provider_id, $capability 
  */
 function wanyesea_ai_get_gateway_effective_endpoint($provider_id) {
     $provider_id = sanitize_key((string) $provider_id);
+<<<<<<< HEAD
     if (!class_exists('WanYesea_AI_Gateway_Settings', false)
         || !WanYesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
         return array('url' => '', 'mode' => '');
@@ -68,6 +91,15 @@ function wanyesea_ai_get_gateway_effective_endpoint($provider_id) {
 
     $slot_id = WanYesea_AI_Gateway_Settings::slot_id_for_provider_id($provider_id);
     $base    = WanYesea_AI_Gateway_Settings::api_base_url($slot_id);
+=======
+    if (!class_exists('Wanyesea_AI_Gateway_Settings', false)
+        || !Wanyesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
+        return array('url' => '', 'mode' => '');
+    }
+
+    $slot_id = Wanyesea_AI_Gateway_Settings::slot_id_for_provider_id($provider_id);
+    $base    = Wanyesea_AI_Gateway_Settings::api_base_url($slot_id);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     if ($base === '') {
         return array('url' => '', 'mode' => '');
@@ -87,6 +119,7 @@ add_filter('wanyesea_ai_text_capable_provider_ids', function ($ids) {
 });
 
 add_filter('wanyesea_ai_image_capable_provider_ids', function ($ids) {
+<<<<<<< HEAD
     if (!is_array($ids) || !class_exists('WanYesea_AI_Gateway_Settings', false)) {
         return is_array($ids) ? $ids : array();
     }
@@ -100,6 +133,21 @@ add_filter('wanyesea_ai_image_capable_provider_ids', function ($ids) {
             continue;
         }
         $pid = WanYesea_AI_Gateway_Settings::provider_id_for_slot($slot_id);
+=======
+    if (!is_array($ids) || !class_exists('Wanyesea_AI_Gateway_Settings', false)) {
+        return is_array($ids) ? $ids : array();
+    }
+
+    foreach (Wanyesea_AI_Gateway_Settings::get_registerable_slots() as $slot_id => $slot) {
+        unset($slot);
+        if (Wanyesea_AI_Gateway_Settings::get_mode($slot_id) === Wanyesea_AI_Gateway_Settings::MODE_ANTHROPIC) {
+            continue;
+        }
+        if (Wanyesea_AI_Gateway_Settings::get_api_key($slot_id) === '') {
+            continue;
+        }
+        $pid = Wanyesea_AI_Gateway_Settings::provider_id_for_slot($slot_id);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if (!in_array($pid, $ids, true)) {
             $ids[] = $pid;
         }
@@ -109,11 +157,19 @@ add_filter('wanyesea_ai_image_capable_provider_ids', function ($ids) {
 }, 20);
 
 add_filter('wanyesea_ai_connect_provider_meta', function ($meta) {
+<<<<<<< HEAD
     if (!is_array($meta) || !class_exists('WanYesea_AI_Gateway_Settings', false)) {
         return $meta;
     }
 
     foreach (WanYesea_AI_Gateway_Settings::get_slots() as $slot) {
+=======
+    if (!is_array($meta) || !class_exists('Wanyesea_AI_Gateway_Settings', false)) {
+        return $meta;
+    }
+
+    foreach (Wanyesea_AI_Gateway_Settings::get_slots() as $slot) {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if (empty($slot['enabled'])) {
             continue;
         }
@@ -121,7 +177,11 @@ add_filter('wanyesea_ai_connect_provider_meta', function ($meta) {
         if ($pid === '') {
             continue;
         }
+<<<<<<< HEAD
         $mode_label = (isset($slot['mode']) && $slot['mode'] === WanYesea_AI_Gateway_Settings::MODE_ANTHROPIC)
+=======
+        $mode_label = (isset($slot['mode']) && $slot['mode'] === Wanyesea_AI_Gateway_Settings::MODE_ANTHROPIC)
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             ? 'Anthropic Messages'
             : 'OpenAI Compatible';
 
@@ -143,6 +203,7 @@ add_filter('wanyesea_ai_probe_model_ids_for_capability', function ($ids, $provid
 
 add_filter('wanyesea_ai_provider_registry_status', function ($status, $provider_id) {
     if (!is_array($status)
+<<<<<<< HEAD
         || !class_exists('WanYesea_AI_Gateway_Settings', false)
         || !WanYesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
         return $status;
@@ -152,6 +213,17 @@ add_filter('wanyesea_ai_provider_registry_status', function ($status, $provider_
     $slot    = WanYesea_AI_Gateway_Settings::get_slot($slot_id);
 
     if (empty($slot['enabled']) || WanYesea_AI_Gateway_Settings::api_base_url($slot_id) === '') {
+=======
+        || !class_exists('Wanyesea_AI_Gateway_Settings', false)
+        || !Wanyesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
+        return $status;
+    }
+
+    $slot_id = Wanyesea_AI_Gateway_Settings::slot_id_for_provider_id($provider_id);
+    $slot    = Wanyesea_AI_Gateway_Settings::get_slot($slot_id);
+
+    if (empty($slot['enabled']) || Wanyesea_AI_Gateway_Settings::api_base_url($slot_id) === '') {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return $status;
     }
 
@@ -172,12 +244,21 @@ add_filter('wanyesea_ai_provider_registry_status', function ($status, $provider_
  * 环境检测：统一网关状态区 HTML。
  */
 function wanyesea_ai_connect_gateway_env_panel_html() {
+<<<<<<< HEAD
     if (!class_exists('WanYesea_AI_Gateway_Settings', false)) {
         return '';
     }
 
     $slots                = WanYesea_AI_Gateway_Settings::get_slots();
     $gateway_settings_url = admin_url('admin.php?page=' . WANYESEA_AI_SLUG);
+=======
+    if (!class_exists('Wanyesea_AI_Gateway_Settings', false)) {
+        return '';
+    }
+
+    $slots                = Wanyesea_AI_Gateway_Settings::get_slots();
+    $gateway_settings_url = admin_url('admin.php?page=WanYesea_AI');
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     $html  = '<div class="wya-env-gateway-panel" data-wya-env-gateway-panel>';
     $html .= '<p class="wya-env-gateway-panel__desc muted-3-color em09">';

@@ -981,12 +981,20 @@ function wanyesea_ai_rest_list_comment_reply_providers() {
  * REST：模型列表。
  */
 function wanyesea_ai_rest_list_comment_reply_models(WP_REST_Request $request) {
+<<<<<<< HEAD
     // 复用草稿模块的模型列表（入参同为 provider_id + refresh）。
     if (!function_exists('wanyesea_ai_rest_list_post_draft_models')) {
         return new WP_Error('wya_unavailable', '模型列表不可用', array('status' => 500));
     }
 
     return wanyesea_ai_rest_list_post_draft_models($request);
+=======
+    if (!function_exists('wanyesea_ai_post_draft_list_post_draft_models')) {
+        return new WP_Error('wya_unavailable', '模型列表不可用', array('status' => 500));
+    }
+
+    return wanyesea_ai_post_draft_list_post_draft_models($request);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 }
 
 /**
@@ -1157,11 +1165,19 @@ function wanyesea_ai_comment_reply_enqueue_assets($hook_suffix) {
         return;
     }
 
+<<<<<<< HEAD
     $ver = WanYesea_AI_Config::get_asset_version();
 
     wp_enqueue_style(
         'wanyesea-ai-comment-reply',
         WANYESEA_AI_URL . '/assets/wanyesea-ai-comment-reply.css',
+=======
+    $ver = Wanyesea_AI_Config::get_asset_version();
+
+    wp_enqueue_style(
+        'wanyesea-ai-comment-reply',
+        WanYesea_AI_url . '/assets/wanyesea-ai-comment-reply.css',
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         array(),
         $ver
     );
@@ -1170,7 +1186,11 @@ function wanyesea_ai_comment_reply_enqueue_assets($hook_suffix) {
 
     wp_enqueue_script(
         'wanyesea-ai-comment-reply',
+<<<<<<< HEAD
         WANYESEA_AI_URL . '/assets/wanyesea-ai-comment-reply.js',
+=======
+        WanYesea_AI_url . '/assets/wanyesea-ai-comment-reply.js',
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         array('wp-api-fetch'),
         $ver,
         true
@@ -1194,7 +1214,11 @@ function wanyesea_ai_comment_reply_enqueue_assets($hook_suffix) {
             'default'    => $default_pair !== null
                 ? array('provider_id' => $default_pair[0], 'model_id' => $default_pair[1])
                 : null,
+<<<<<<< HEAD
             'settingsUrl'=> admin_url('admin.php?page=' . WANYESEA_AI_SLUG),
+=======
+            'settingsUrl'=> admin_url('admin.php?page=WanYesea_AI'),
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             'i18n'       => array(
                 'title'            => 'AI 评论回复',
                 'generate'         => '生成回复',

@@ -6,7 +6,11 @@ if (!defined('ABSPATH')) {
 /**
  * 晚夜深秋·AI插件 本地配置
  */
+<<<<<<< HEAD
 class WanYesea_AI_Config {
+=======
+class Wanyesea_AI_Config {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     /** @var array<string, string>|null */
     private static $plugin_data = null;
@@ -23,7 +27,11 @@ class WanYesea_AI_Config {
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
 
+<<<<<<< HEAD
         $data = get_plugin_data(WANYESEA_AI_FILE, false, false);
+=======
+        $data = get_plugin_data(WanYesea_AI_path . 'index.php', false, false);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         self::$plugin_data = is_array($data) ? $data : array();
 
         return self::$plugin_data;
@@ -105,10 +113,17 @@ class WanYesea_AI_Config {
             $parts[] = 'PHP ' . esc_html($requires_php) . '+';
         }
 
+<<<<<<< HEAD
         if (function_exists('wanyesea_ui_is_available') && wanyesea_ui_is_available()) {
             $parts[] = 'WanYesea UI 卡片后台';
         } else {
             $parts[] = 'WanYesea UI（建议启用）';
+=======
+        if (function_exists('wanyesea_ai_is_zibll_active') && wanyesea_ai_is_zibll_active()) {
+            $parts[] = '子比主题 CSF 后台';
+        } else {
+            $parts[] = '子比主题（CSF）';
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         }
 
         if (function_exists('wanyesea_ai_required_provider_plugins_html')) {

@@ -65,6 +65,13 @@
         if (!$input.length) {
             return false;
         }
+<<<<<<< HEAD
+=======
+        var $switcher = $input.closest('.csf-field-switcher').find('.csf--switcher');
+        if ($switcher.length && $switcher.hasClass('csf--active')) {
+            return true;
+        }
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return $input.prop('checked') === true;
     }
 
@@ -81,8 +88,33 @@
     }
 
     function initGatewaySwitchers($root) {
+<<<<<<< HEAD
         // wy-adm 原生 checkbox，无需 CSF switcher 模拟。
         void $root;
+=======
+        $root.find('.wya-gateway-enable-wrap').each(function () {
+            var $wrap = $(this);
+            var $input = $wrap.find('[data-field="enabled"]');
+            var $switcher = $wrap.find('.csf--switcher');
+            if (!$input.length || !$switcher.length) {
+                return;
+            }
+            $switcher.toggleClass('csf--active', $input.prop('checked'));
+            $switcher.off('click.wyaGatewayEnable').on('click.wyaGatewayEnable', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var next = !$input.prop('checked');
+                $input.prop('checked', next);
+                $switcher.toggleClass('csf--active', next);
+                syncEnabledUi($wrap.closest('.wya-gateway-card'));
+                scheduleAutoSave();
+            });
+            $wrap.find('.csf--label').off('click.wyaGatewayEnable').on('click.wyaGatewayEnable', function (e) {
+                e.preventDefault();
+                $switcher.trigger('click');
+            });
+        });
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     function cardHtml(relay, index) {
@@ -116,11 +148,21 @@
         html += '</span></div></div>';
         html += '<div class="wya-gateway-card__head-actions">';
         html += '<div class="wya-gateway-enable-wrap">';
+<<<<<<< HEAD
         html += '<label class="wy-adm__switch">';
         html += '<input type="checkbox" data-field="enabled" value="1"' + (enabledOn ? ' checked' : '') + '>';
         html += '<span class="wy-adm__track" aria-hidden="true"></span>';
         html += '</label>';
         html += '<span class="wya-gateway-enable-label">启用</span>';
+=======
+        html += '<div class="csf-field csf-field-switcher">';
+        html += '<div class="csf-fieldset">';
+        html += '<label>';
+        html += '<input type="checkbox" data-field="enabled" value="1" class="csf--input"' + (enabledOn ? ' checked' : '') + '>';
+        html += '<span class="csf--switcher' + (enabledOn ? ' csf--active' : '') + '"></span>';
+        html += '<span class="csf--label">启用</span>';
+        html += '</label></div></div>';
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if (enabledOn && !$.trim(relay.site_url || '')) {
             html += '<span class="wya-gateway-enable-hint">需填根地址</span>';
         }
@@ -326,23 +368,40 @@
     }
 
     function isGatewaySectionVisible() {
+<<<<<<< HEAD
         var $panel = $('.wy-adm--ai [data-wy-adm-panel="gateway"]');
         return $panel.length && $panel.hasClass('is-active');
+=======
+        var $section = $('.wya-section-ai-gateway');
+        return $section.length && $section.is(':visible');
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     $(document).ready(function () {
         init();
 
+<<<<<<< HEAD
         $(document).on('wanyesea_ai_gateway_tab', function () {
             window.setTimeout(init, 40);
         });
 
         $(document).on('click', '.wy-adm--ai .wy-adm__tab[data-wy-adm-tab="gateway"]', function () {
+=======
+        $(document).on('csf_reload_script', function () {
+            window.setTimeout(init, 80);
+        });
+
+        $(document).on('click', '.csf-nav a', function () {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             window.setTimeout(function () {
                 if (isGatewaySectionVisible()) {
                     init();
                 }
+<<<<<<< HEAD
             }, 80);
+=======
+            }, 120);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         });
     });
 

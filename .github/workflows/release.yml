@@ -19,9 +19,15 @@ jobs:
         run: |
           TAG="${GITHUB_REF#refs/tags/}"
           VERSION="${TAG#v}"
+<<<<<<< HEAD
           PLUGIN_VERSION=$(grep -m1 'Version:' wanyesea-ai.php | sed 's/.*Version:[[:space:]]*//')
           if [ "$VERSION" != "$PLUGIN_VERSION" ]; then
             echo "Tag version ($VERSION) does not match wanyesea-ai.php Version ($PLUGIN_VERSION)."
+=======
+          PLUGIN_VERSION=$(grep -m1 'Version:' index.php | sed 's/.*Version:[[:space:]]*//')
+          if [ "$VERSION" != "$PLUGIN_VERSION" ]; then
+            echo "Tag version ($VERSION) does not match index.php Version ($PLUGIN_VERSION)."
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             exit 1
           fi
           echo "Version OK: $VERSION"

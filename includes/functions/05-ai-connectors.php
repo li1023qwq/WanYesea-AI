@@ -9,7 +9,11 @@ use WordPress\AiClient\Providers\Http\DTO\ApiKeyRequestAuthentication;
 /**
  * 在本插件「AI 连接」页配置 API Key，并桥接到 WordPress Connectors / AI Client。
  */
+<<<<<<< HEAD
 final class WanYesea_AI_Connectors {
+=======
+final class Wanyesea_AI_Connectors {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     /**
      * @return array<string, string> provider_id => WP option name
@@ -79,6 +83,7 @@ final class WanYesea_AI_Connectors {
                 5,
                 1
             );
+<<<<<<< HEAD
 
             /*
              * 双向同步：核心「设置 → 连接」页一旦改动密钥，回写插件选项。
@@ -92,10 +97,17 @@ final class WanYesea_AI_Connectors {
         }
 
         add_action('wanyesea_ai_options_saved', array(__CLASS__, 'on_csf_saved'), 10, 1);
+=======
+        }
+
+        add_filter('csf_WanYesea_AI_save', array(__CLASS__, 'filter_csf_save'), 10, 2);
+        add_action('csf_WanYesea_AI_saved', array(__CLASS__, 'on_csf_saved'), 10, 1);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         add_action('init', array(__CLASS__, 'inject_ai_client_auth'), 21);
     }
 
     /**
+<<<<<<< HEAD
      * 核心 Connectors 选项变更 → 同步回插件选项。
      *
      * @param mixed  $old_or_option add_option 时为核心 option 名，update_option 时为旧值。
@@ -190,12 +202,18 @@ final class WanYesea_AI_Connectors {
     }
 
     /**
+=======
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
      * @param array<string, mixed> $data
      * @return array<string, mixed>
      */
     public static function filter_csf_save($data, $instance) {
         unset($instance);
+<<<<<<< HEAD
         $old = get_option(wanyesea_ai_option_name(), array());
+=======
+        $old = get_option('WanYesea_AI', array());
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if (!is_array($old)) {
             $old = array();
         }
@@ -265,7 +283,11 @@ final class WanYesea_AI_Connectors {
     }
 }
 
+<<<<<<< HEAD
 add_action('plugins_loaded', array('WanYesea_AI_Connectors', 'boot'), 15);
+=======
+add_action('plugins_loaded', array('Wanyesea_AI_Connectors', 'boot'), 15);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
 /**
  * 连接页加载前预热 Registry（核心 script_module 在 init 22 注册中转 Provider 之前可能已缓存判定）。
@@ -323,7 +345,11 @@ function wanyesea_ai_connectors_script_module_patch_connected(array $data) {
             continue;
         }
 
+<<<<<<< HEAD
         $key = WanYesea_AI_Connectors::get_api_key_resolved($connector_id);
+=======
+        $key = Wanyesea_AI_Connectors::get_api_key_resolved($connector_id);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if ($key !== '') {
             $registry->setProviderRequestAuthentication(
                 $connector_id,

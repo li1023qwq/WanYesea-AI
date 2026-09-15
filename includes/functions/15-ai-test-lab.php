@@ -12,6 +12,24 @@ use WordPress\AiClient\Providers\Models\Enums\CapabilityEnum;
 const WANYESEA_AI_TEST_LAB_PAGE_SLUG = 'wanyesea-ai-test-lab';
 
 /**
+<<<<<<< HEAD
+=======
+ * 注册「设置 → 晚夜深秋-AI测试」。
+ */
+function wanyesea_ai_test_lab_register_menu() {
+    add_options_page(
+        '晚夜深秋-AI测试',
+        '晚夜深秋-AI测试',
+        'manage_options',
+        WANYESEA_AI_TEST_LAB_PAGE_SLUG,
+        'wanyesea_ai_test_lab_render_page'
+    );
+}
+
+add_action('admin_menu', 'wanyesea_ai_test_lab_register_menu');
+
+/**
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
  * 注入 AI Client 鉴权（与正式生成一致）。
  */
 function wanyesea_ai_test_lab_ensure_auth() {
@@ -25,8 +43,13 @@ function wanyesea_ai_test_lab_ensure_auth() {
     if (function_exists('wanyesea_ai_inject_gateway_provider_auth')) {
         wanyesea_ai_inject_gateway_provider_auth();
     }
+<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Connectors')) {
         WanYesea_AI_Connectors::inject_ai_client_auth();
+=======
+    if (class_exists('Wanyesea_AI_Connectors')) {
+        Wanyesea_AI_Connectors::inject_ai_client_auth();
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
     if (function_exists('wanyesea_ai_wrap_relay_official_metadata_directories')) {
         wanyesea_ai_wrap_relay_official_metadata_directories();
@@ -46,8 +69,13 @@ function wanyesea_ai_test_lab_list_model_ids($provider_id, $capability = 'text',
 
     wanyesea_ai_test_lab_ensure_auth();
 
+<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Gateway_Settings', false)
         && WanYesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
+=======
+    if (class_exists('Wanyesea_AI_Gateway_Settings', false)
+        && Wanyesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         $local = wanyesea_ai_gateway_model_ids_for_capability($provider_id, $capability);
         if ($local !== array()) {
             return apply_filters('wanyesea_ai_test_lab_model_ids', $local, $provider_id, $capability);
@@ -143,6 +171,68 @@ function wanyesea_ai_test_lab_image_provider_ids() {
 }
 
 /**
+<<<<<<< HEAD
+=======
+ * 后台资源。
+ */
+function wanyesea_ai_test_lab_enqueue_assets($hook) {
+    if ($hook !== 'settings_page_' . WANYESEA_AI_TEST_LAB_PAGE_SLUG) {
+        return;
+    }
+
+    $ver = Wanyesea_AI_Config::get_asset_version();
+
+    wp_enqueue_style(
+        'wanyesea-ai-test-lab',
+        WanYesea_AI_url . '/assets/wanyesea-ai-test-lab.css',
+        array(),
+        $ver
+    );
+
+    wp_enqueue_script(
+        'wanyesea-ai-test-lab',
+        WanYesea_AI_url . '/assets/wanyesea-ai-test-lab.js',
+        array('jquery'),
+        $ver,
+        true
+    );
+
+    $meta = function_exists('wanyesea_ai_connect_provider_meta') ? wanyesea_ai_connect_provider_meta() : array();
+
+    wp_localize_script(
+        'wanyesea-ai-test-lab',
+        'wanyeseaAiTestLab',
+        array(
+            'ajaxUrl'       => admin_url('admin-ajax.php'),
+            'nonce'         => wp_create_nonce('wanyesea_ai_test_lab'),
+            'probeNonce'    => wp_create_nonce('wanyesea_ai_probe'),
+            'settingsUrl'   => admin_url('admin.php?page=WanYesea_AI'),
+            'connectorsUrl' => admin_url('options-connectors.php'),
+            'textProviders' => wanyesea_ai_test_lab_text_provider_ids(),
+            'imageProviders'=> wanyesea_ai_test_lab_image_provider_ids(),
+            'providerMeta'  => $meta,
+            'defaults'      => array(
+                'textPrompt'  => '请用一句话介绍你自己，不超过 30 字。',
+                'imagePrompt' => 'A minimal flat icon of a moon over calm sea, teal and white, no text.',
+            ),
+            'i18n'          => array(
+                'probe'         => '检测端点',
+                'loadModels'    => '加载模型',
+                'testText'      => '测试文本',
+                'testImage'     => '测试出图',
+                'working'       => '执行中…',
+                'noKey'         => '未配置 API Key',
+                'pickModel'     => '请先选择模型',
+                'networkError'  => '请求失败',
+            ),
+        )
+    );
+}
+
+add_action('admin_enqueue_scripts', 'wanyesea_ai_test_lab_enqueue_assets');
+
+/**
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
  * 渲染厂商测试卡片。
  *
  * @param string $provider_id
@@ -233,12 +323,21 @@ function wanyesea_ai_test_lab_render_page() {
         wp_die(esc_html__('您没有权限访问此页面。'));
     }
 
+<<<<<<< HEAD
     $plugin_name = WanYesea_AI_Config::get_name();
     $settings_url = admin_url('admin.php?page=' . WANYESEA_AI_SLUG);
     ?>
     <div class="wrap wya-test-lab-wrap">
         <h1><?php echo esc_html('晚夜深秋-AI测试'); ?>
             <span class="wya-version-badge"><?php echo esc_html(WanYesea_AI_Config::get_version_label()); ?></span>
+=======
+    $plugin_name = Wanyesea_AI_Config::get_name();
+    $settings_url = admin_url('admin.php?page=WanYesea_AI');
+    ?>
+    <div class="wrap wya-test-lab-wrap">
+        <h1><?php echo esc_html('晚夜深秋-AI测试'); ?>
+            <span class="wya-version-badge"><?php echo esc_html(Wanyesea_AI_Config::get_version_label()); ?></span>
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         </h1>
         <p class="description">
             在此对各厂商的<strong>文本模型</strong>与<strong>图像能力</strong>做真实调用测试（走 WP AI Client，与写文章生成标题 / 出图相同链路）。

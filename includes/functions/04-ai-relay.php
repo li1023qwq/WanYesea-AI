@@ -11,7 +11,11 @@ if (!defined('ABSPATH')) {
  *
  * @see https://github.com/WordPress/ai
  */
+<<<<<<< HEAD
 final class WanYesea_AI_Relay {
+=======
+final class Wanyesea_AI_Relay {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     /**
      * @return array<string, string> provider_id => base URL
@@ -38,8 +42,13 @@ final class WanYesea_AI_Relay {
     public static function all_official_base_urls() {
         $urls = self::official_base_urls();
 
+<<<<<<< HEAD
         if (class_exists('WanYesea_AI_Custom_Connectors')) {
             foreach (WanYesea_AI_Custom_Connectors::official_base_urls() as $provider_id => $base) {
+=======
+        if (class_exists('Wanyesea_AI_Custom_Connectors')) {
+            foreach (Wanyesea_AI_Custom_Connectors::official_base_urls() as $provider_id => $base) {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
                 $urls[sanitize_key((string) $provider_id)] = $base;
             }
         }
@@ -182,7 +191,11 @@ final class WanYesea_AI_Relay {
     }
 }
 
+<<<<<<< HEAD
 add_action('plugins_loaded', array('WanYesea_AI_Relay', 'boot'), 20);
+=======
+add_action('plugins_loaded', array('Wanyesea_AI_Relay', 'boot'), 20);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
 /**
  * 当前 HTTP 请求是否为「已启用中转」厂商的 GET /models（含 Google ?key= 形式）。
@@ -193,7 +206,11 @@ add_action('plugins_loaded', array('WanYesea_AI_Relay', 'boot'), 20);
  * @param string $url 请求 URL（pre_http_request 改写前多为官方域名）。
  */
 function wanyesea_ai_relay_is_models_validation_request($url) {
+<<<<<<< HEAD
     if (!class_exists('WanYesea_AI_Relay') || !WanYesea_AI_Relay::is_enabled()) {
+=======
+    if (!class_exists('Wanyesea_AI_Relay') || !Wanyesea_AI_Relay::is_enabled()) {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return false;
     }
 
@@ -202,8 +219,13 @@ function wanyesea_ai_relay_is_models_validation_request($url) {
         return false;
     }
 
+<<<<<<< HEAD
     foreach (WanYesea_AI_Relay::all_official_base_urls() as $provider_id => $official_base) {
         if (!WanYesea_AI_Relay::is_provider_active($provider_id)) {
+=======
+    foreach (Wanyesea_AI_Relay::all_official_base_urls() as $provider_id => $official_base) {
+        if (!Wanyesea_AI_Relay::is_provider_active($provider_id)) {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
             continue;
         }
 
@@ -212,7 +234,11 @@ function wanyesea_ai_relay_is_models_validation_request($url) {
             return true;
         }
 
+<<<<<<< HEAD
         $relay_base = WanYesea_AI_Relay::get_provider_base_url($provider_id);
+=======
+        $relay_base = Wanyesea_AI_Relay::get_provider_base_url($provider_id);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         if ($relay_base !== '' && strpos($url, rtrim($relay_base, '/')) !== false) {
             return true;
         }

@@ -17,23 +17,40 @@ use WordPress\AiClient\Providers\Models\DTO\ModelMetadata;
 function wanyesea_ai_get_provider_effective_endpoint($provider_id, array $overrides = array()) {
     $provider_id = sanitize_key((string) $provider_id);
 
+<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Gateway_Settings', false)
         && WanYesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
         return wanyesea_ai_get_gateway_effective_endpoint($provider_id);
     }
 
     $urls        = WanYesea_AI_Relay::official_base_urls();
+=======
+    if (class_exists('Wanyesea_AI_Gateway_Settings', false)
+        && Wanyesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
+        return wanyesea_ai_get_gateway_effective_endpoint($provider_id);
+    }
+
+    $urls        = Wanyesea_AI_Relay::official_base_urls();
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     $official    = isset($urls[$provider_id]) ? rtrim((string) $urls[$provider_id], '/') : '';
 
     $relay_enabled = array_key_exists('relay_enabled', $overrides)
         ? (bool) $overrides['relay_enabled']
+<<<<<<< HEAD
         : (WanYesea_AI_Relay::is_enabled() && wanyesea_ai_switcher_on('relay_' . $provider_id . '_enabled', false));
+=======
+        : (Wanyesea_AI_Relay::is_enabled() && wanyesea_ai_switcher_on('relay_' . $provider_id . '_enabled', false));
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     $relay_base = '';
     if (array_key_exists('relay_base_url', $overrides)) {
         $relay_base = trim((string) $overrides['relay_base_url']);
     } elseif ($relay_enabled) {
+<<<<<<< HEAD
         $relay_base = WanYesea_AI_Relay::get_provider_base_url($provider_id);
+=======
+        $relay_base = Wanyesea_AI_Relay::get_provider_base_url($provider_id);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     if ($relay_enabled && $relay_base !== '') {
@@ -85,8 +102,13 @@ function wanyesea_ai_probe_provider_plugin_ready($provider_id) {
     $provider_id = sanitize_key((string) $provider_id);
     $status      = wanyesea_ai_wp_ai_status();
 
+<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Gateway_Settings', false)
         && WanYesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
+=======
+    if (class_exists('Wanyesea_AI_Gateway_Settings', false)
+        && Wanyesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return class_exists(AiClient::class);
     }
 
@@ -121,11 +143,19 @@ function wanyesea_ai_probe_build_models_http_request($provider_id, $base_url, $a
 
     if ($provider_id === 'google') {
         $url = $base_url . '/models?key=' . rawurlencode($api_key);
+<<<<<<< HEAD
     } elseif (class_exists('WanYesea_AI_Gateway_Settings', false)
         && WanYesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)
         && WanYesea_AI_Gateway_Settings::get_mode(
             WanYesea_AI_Gateway_Settings::slot_id_for_provider_id($provider_id)
         ) === WanYesea_AI_Gateway_Settings::MODE_ANTHROPIC) {
+=======
+    } elseif (class_exists('Wanyesea_AI_Gateway_Settings', false)
+        && Wanyesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)
+        && Wanyesea_AI_Gateway_Settings::get_mode(
+            Wanyesea_AI_Gateway_Settings::slot_id_for_provider_id($provider_id)
+        ) === Wanyesea_AI_Gateway_Settings::MODE_ANTHROPIC) {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         $headers['x-api-key']         = $api_key;
         $headers['anthropic-version'] = '2023-06-01';
     } elseif ($provider_id === 'anthropic') {
@@ -325,8 +355,13 @@ function wanyesea_ai_probe_provider_via_registry($provider_id) {
     if (function_exists('wanyesea_ai_inject_custom_provider_auth')) {
         wanyesea_ai_inject_custom_provider_auth();
     }
+<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Connectors')) {
         WanYesea_AI_Connectors::inject_ai_client_auth();
+=======
+    if (class_exists('Wanyesea_AI_Connectors')) {
+        Wanyesea_AI_Connectors::inject_ai_client_auth();
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     try {

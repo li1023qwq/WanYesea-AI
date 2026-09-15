@@ -3,6 +3,7 @@ if (!defined('ABSPATH')) {
     die('禁止直接访问');
 }
 
+<<<<<<< HEAD
 /**
  * 晚夜深秋·AI插件 备份 / 恢复 / 导入导出
  *
@@ -25,10 +26,14 @@ function wanyesea_ai_backup_option_key()
 {
     return wanyesea_ai_option_name() . '_backup';
 }
+=======
+// 晚夜深秋·AI插件 备份&导入功能
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
 /**
  * 写入备份条目时的插件版本号。
  */
+<<<<<<< HEAD
 function wanyesea_ai_backup_plugin_version()
 {
     return class_exists('WanYesea_AI_Config') ? WanYesea_AI_Config::get_version() : '';
@@ -378,11 +383,42 @@ function wanyesea_ai_backup_create()
 
     wp_send_json_success(array(
         'msg' => '备份成功：' . $result['key'],
+=======
+function wanyesea_ai_backup_plugin_version() {
+    return class_exists('Wanyesea_AI_Config') ? Wanyesea_AI_Config::get_version() : '';
+}
+
+/**
+ * 备份当前配置
+ */
+function wanyesea_ai_backup_create() {
+    $prefix  = 'WanYesea_AI';
+    $options = get_option($prefix);
+    $backups = get_option($prefix . '_backup', array());
+
+    $key = date('Y-m-d H:i:s');
+    $backups[$key] = array(
+        'time'    => $key,
+        'type'    => '手动备份',
+        'version' => wanyesea_ai_backup_plugin_version(),
+        'options' => $options,
+    );
+
+    if (count($backups) > 20) {
+        $backups = array_slice($backups, -20, 20, true);
+    }
+
+    update_option($prefix . '_backup', $backups);
+
+    wp_send_json_success(array(
+        'msg' => '备份成功：' . $key,
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     ));
 }
 add_action('wp_ajax_wanyesea_ai_backup_create', 'wanyesea_ai_backup_create');
 
 /**
+<<<<<<< HEAD
  * 立即执行一次定时自动备份。
  */
 function wanyesea_ai_backup_run_now()
@@ -429,6 +465,40 @@ function wanyesea_ai_backup_restore()
 
     update_option(wanyesea_ai_option_name(), $restore_options);
     wanyesea_ai_reset_cache();
+=======
+ * 恢复备份
+ */
+function wanyesea_ai_backup_restore() {
+    $prefix = 'WanYesea_AI';
+    $key    = isset($_GET['key']) ? sanitize_text_field($_GET['key']) : '';
+
+    if (empty($key)) {
+        wp_send_json_error(array('msg' => '缺少备份标识'));
+    }
+
+    $backups = get_option($prefix . '_backup', array());
+
+    if (!isset($backups[$key])) {
+        wp_send_json_error(array('msg' => '备份不存在'));
+    }
+
+    $current_options = get_option($prefix);
+    $auto_key = date('Y-m-d H:i:s');
+    $backups[$auto_key] = array(
+        'time'    => $auto_key,
+        'type'    => '恢复前自动备份',
+        'version' => wanyesea_ai_backup_plugin_version(),
+        'options' => $current_options,
+    );
+
+    if (count($backups) > 20) {
+        $backups = array_slice($backups, -20, 20, true);
+    }
+
+    $restore_options = $backups[$key]['options'];
+    update_option($prefix, $restore_options);
+    update_option($prefix . '_backup', $backups);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     wp_send_json_success(array(
         'msg' => '已恢复到备份：' . $key . '（恢复前已自动备份当前配置）',
@@ -437,6 +507,7 @@ function wanyesea_ai_backup_restore()
 add_action('wp_ajax_wanyesea_ai_backup_restore', 'wanyesea_ai_backup_restore');
 
 /**
+<<<<<<< HEAD
  * 删除指定备份。
  */
 function wanyesea_ai_backup_delete()
@@ -452,11 +523,30 @@ function wanyesea_ai_backup_delete()
     $opt_key = wanyesea_ai_backup_option_key();
     $backups = get_option($opt_key, array());
     if (!is_array($backups) || !isset($backups[$key])) {
+=======
+ * 删除指定备份
+ */
+function wanyesea_ai_backup_delete() {
+    $prefix = 'WanYesea_AI';
+    $key    = isset($_GET['key']) ? sanitize_text_field($_GET['key']) : '';
+
+    if (empty($key)) {
+        wp_send_json_error(array('msg' => '缺少备份标识'));
+    }
+
+    $backups = get_option($prefix . '_backup', array());
+
+    if (!isset($backups[$key])) {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         wp_send_json_error(array('msg' => '备份不存在'));
     }
 
     unset($backups[$key]);
+<<<<<<< HEAD
     update_option($opt_key, $backups, false);
+=======
+    update_option($prefix . '_backup', $backups);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     wp_send_json_success(array(
         'msg' => '备份已删除：' . $key,
@@ -465,6 +555,7 @@ function wanyesea_ai_backup_delete()
 add_action('wp_ajax_wanyesea_ai_backup_delete', 'wanyesea_ai_backup_delete');
 
 /**
+<<<<<<< HEAD
  * 按保留策略清理多余备份。
  */
 function wanyesea_ai_backup_delete_surplus()
@@ -493,16 +584,42 @@ function wanyesea_ai_backup_delete_surplus()
     wp_send_json_success(array(
         'msg' => '已清理 ' . ($before - $after) . ' 份多余备份（保留手动 '
             . wanyesea_ai_backup_keep_manual() . ' 份 / 自动 ' . wanyesea_ai_backup_keep_auto() . ' 份）',
+=======
+ * 删除多余备份（保留最新三份）
+ */
+function wanyesea_ai_backup_delete_surplus() {
+    $prefix  = 'WanYesea_AI';
+    $backups = get_option($prefix . '_backup', array());
+
+    if (count($backups) <= 3) {
+        wp_send_json_error(array('msg' => '备份数量不超过3份，无需清理'));
+    }
+
+    $backups = array_slice($backups, -3, 3, true);
+    update_option($prefix . '_backup', $backups);
+
+    wp_send_json_success(array(
+        'msg' => '已清理多余备份，保留最新3份',
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     ));
 }
 add_action('wp_ajax_wanyesea_ai_backup_delete_surplus', 'wanyesea_ai_backup_delete_surplus');
 
 /**
+<<<<<<< HEAD
  * 导入配置。
  */
 function wanyesea_ai_options_import()
 {
     $nonce = isset($_POST['_wanyesea_import_nonce']) ? sanitize_text_field(wp_unslash($_POST['_wanyesea_import_nonce'])) : '';
+=======
+ * 导入配置
+ */
+function wanyesea_ai_options_import() {
+    $prefix = 'WanYesea_AI';
+
+    $nonce = isset($_POST['_wanyesea_import_nonce']) ? sanitize_text_field($_POST['_wanyesea_import_nonce']) : '';
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     if (!wp_verify_nonce($nonce, 'wanyesea_ai_options_import')) {
         wp_send_json_error(array('msg' => '安全验证失败，请刷新页面重试'));
     }
@@ -513,7 +630,11 @@ function wanyesea_ai_options_import()
 
     $import_data = isset($_POST['import_data']) ? wp_unslash(trim($_POST['import_data'])) : '';
 
+<<<<<<< HEAD
     if ($import_data === '') {
+=======
+    if (empty($import_data)) {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         wp_send_json_error(array('msg' => '请粘贴要导入的JSON数据'));
     }
 
@@ -523,6 +644,7 @@ function wanyesea_ai_options_import()
         wp_send_json_error(array('msg' => 'JSON格式错误：' . json_last_error_msg()));
     }
 
+<<<<<<< HEAD
     if (!is_array($data) || $data === array()) {
         wp_send_json_error(array('msg' => '无效的配置数据'));
     }
@@ -531,6 +653,27 @@ function wanyesea_ai_options_import()
 
     update_option(wanyesea_ai_option_name(), $data);
     wanyesea_ai_reset_cache();
+=======
+    if (!is_array($data) || empty($data)) {
+        wp_send_json_error(array('msg' => '无效的配置数据'));
+    }
+
+    $current_options = get_option($prefix);
+    $backups = get_option($prefix . '_backup', array());
+    $auto_key = date('Y-m-d H:i:s');
+    $backups[$auto_key] = array(
+        'time'    => $auto_key,
+        'type'    => '导入前自动备份',
+        'version' => wanyesea_ai_backup_plugin_version(),
+        'options' => $current_options,
+    );
+    if (count($backups) > 20) {
+        $backups = array_slice($backups, -20, 20, true);
+    }
+    update_option($prefix . '_backup', $backups);
+
+    update_option($prefix, $data);
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 
     wp_send_json_success(array(
         'msg' => '配置导入成功（导入前已自动备份当前配置）',
@@ -539,6 +682,7 @@ function wanyesea_ai_options_import()
 add_action('wp_ajax_wanyesea_ai_options_import', 'wanyesea_ai_options_import');
 
 /**
+<<<<<<< HEAD
  * 保存设置前自动留档（可选开关，内容无变化时不产生冗余备份）。
  *
  * 挂在 wanyesea_ai_options_saved 之前：此时旧值仍在库里。
@@ -557,3 +701,26 @@ function wanyesea_ai_backup_before_options_save($input)
     return $input;
 }
 add_filter('wanyesea_ai_sanitize_options', 'wanyesea_ai_backup_before_options_save', 5, 1);
+=======
+ * 自动备份（供其他功能调用）
+ */
+function wanyesea_ai_auto_backup($type = '自动备份') {
+    $prefix  = 'WanYesea_AI';
+    $options = get_option($prefix);
+    $backups = get_option($prefix . '_backup', array());
+
+    $key = date('Y-m-d H:i:s');
+    $backups[$key] = array(
+        'time'    => $key,
+        'type'    => $type,
+        'version' => wanyesea_ai_backup_plugin_version(),
+        'options' => $options,
+    );
+
+    if (count($backups) > 20) {
+        $backups = array_slice($backups, -20, 20, true);
+    }
+
+    update_option($prefix . '_backup', $backups);
+}
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9

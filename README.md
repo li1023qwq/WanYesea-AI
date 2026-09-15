@@ -54,7 +54,11 @@
 |------|------|
 | WordPress | 7.0 或更高 |
 | PHP | 7.4 或更高 |
+<<<<<<< HEAD
 | 主题 / UI | 建议启用 **WanYesea UI**（卡片式后台）；不再依赖 CSF |
+=======
+| 主题 | 子比（Zibll）主题及 CSF 框架 |
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 | 依赖 | WordPress 官方 [AI 插件](https://github.com/WordPress/ai) |
 
 ## 使用方法
@@ -179,7 +183,11 @@ git push origin v1.2.4
 <details>
 <summary><strong>设置页打不开或样式异常？</strong></summary>
 
+<<<<<<< HEAD
 请确认已启用 **WanYesea UI** 插件，以获得统一的卡片式后台。旧版「设置 → 晚夜深秋-AI测试」会自动跳转到本插件的「AI 测试」Tab。
+=======
+请确认已启用 **子比主题**，设置页依赖主题自带的 CSF 框架。
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 </details>
 
 <details>

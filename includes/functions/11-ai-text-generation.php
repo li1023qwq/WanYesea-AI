@@ -15,8 +15,13 @@ use WordPress\AiClient\Providers\Models\Enums\CapabilityEnum;
 function wanyesea_ai_text_capable_provider_ids() {
     $ids = array('anthropic', 'google', 'openai');
 
+<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Custom_Connectors')) {
         $ids = array_merge($ids, WanYesea_AI_Custom_Connectors::provider_ids());
+=======
+    if (class_exists('Wanyesea_AI_Custom_Connectors')) {
+        $ids = array_merge($ids, Wanyesea_AI_Custom_Connectors::provider_ids());
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     }
 
     return apply_filters('wanyesea_ai_text_capable_provider_ids', array_values(array_unique($ids)));
@@ -83,8 +88,13 @@ function wanyesea_ai_registry_prime_model_pair($registry, $provider_id, $model_i
     }
 
     if (function_exists('wanyesea_ai_create_custom_text_model_for_id')
+<<<<<<< HEAD
         && class_exists('WanYesea_AI_Custom_Connectors')
         && WanYesea_AI_Custom_Connectors::is_custom_provider($provider_id)
+=======
+        && class_exists('Wanyesea_AI_Custom_Connectors')
+        && Wanyesea_AI_Custom_Connectors::is_custom_provider($provider_id)
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         && wanyesea_ai_create_custom_text_model_for_id($provider_id, $model_id) !== null) {
         return;
     }
@@ -192,8 +202,13 @@ function wanyesea_ai_collect_text_model_pairs_for_priming($ability_name = '', $l
     }
 
     if ($lite) {
+<<<<<<< HEAD
         if (class_exists('WanYesea_AI_Custom_Connectors')) {
             foreach (WanYesea_AI_Custom_Connectors::provider_ids() as $provider_id) {
+=======
+        if (class_exists('Wanyesea_AI_Custom_Connectors')) {
+            foreach (Wanyesea_AI_Custom_Connectors::provider_ids() as $provider_id) {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
                 $provider_id = sanitize_key((string) $provider_id);
                 if ($provider_id === '') {
                     continue;
@@ -391,15 +406,25 @@ function wanyesea_ai_text_developer_model_pair_is_allowed($provider_id, $model_i
         return false;
     }
 
+<<<<<<< HEAD
     if (class_exists('WanYesea_AI_Custom_Connectors')
         && WanYesea_AI_Custom_Connectors::is_custom_provider($provider_id)
+=======
+    if (class_exists('Wanyesea_AI_Custom_Connectors')
+        && Wanyesea_AI_Custom_Connectors::is_custom_provider($provider_id)
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         && function_exists('wanyesea_ai_custom_provider_text_models_fallback_map')) {
         return array_key_exists($model_id, wanyesea_ai_custom_provider_text_models_fallback_map($provider_id));
     }
 
     if (function_exists('wanyesea_ai_gateway_model_ids_for_capability')
+<<<<<<< HEAD
         && class_exists('WanYesea_AI_Gateway_Settings', false)
         && WanYesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
+=======
+        && class_exists('Wanyesea_AI_Gateway_Settings', false)
+        && Wanyesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return in_array($model_id, wanyesea_ai_gateway_model_ids_for_capability($provider_id, 'text'), true);
     }
 
@@ -649,13 +674,22 @@ function wanyesea_ai_enqueue_text_abilities_rest_middleware() {
 
     wp_enqueue_script('wp-api-fetch');
 
+<<<<<<< HEAD
     $asset_ver = class_exists('WanYesea_AI_Config')
         ? WanYesea_AI_Config::get_asset_version()
+=======
+    $asset_ver = class_exists('Wanyesea_AI_Config')
+        ? Wanyesea_AI_Config::get_asset_version()
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         : '1.2.3';
 
     wp_enqueue_script(
         'wanyesea-ai-text-abilities-rest',
+<<<<<<< HEAD
         WANYESEA_AI_URL . 'assets/wanyesea-ai-text-abilities-rest.js',
+=======
+        WanYesea_AI_url . 'assets/wanyesea-ai-text-abilities-rest.js',
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         array('wp-api-fetch'),
         $asset_ver,
         false
@@ -740,7 +774,11 @@ function wanyesea_ai_text_generation_blockers() {
         $blockers[] = '至少有一个厂商已通过校验（' . esc_html(implode('、', $configured_ids)) . '），但 WordPress AI 仍不可用：请到 <a href="' . esc_url(admin_url('options-general.php?page=ai-wp-admin')) . '">设置 → AI</a> 开启「标题生成」等实验功能，并确认 Connector 审批已允许本插件。';
     }
 
+<<<<<<< HEAD
     if (WanYesea_AI_Relay::is_enabled()) {
+=======
+    if (Wanyesea_AI_Relay::is_enabled()) {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         foreach (wanyesea_ai_text_capable_provider_ids() as $provider_id) {
             if (function_exists('wanyesea_ai_is_custom_connect_provider')
                 && wanyesea_ai_is_custom_connect_provider($provider_id)) {
@@ -749,7 +787,11 @@ function wanyesea_ai_text_generation_blockers() {
             if (!wanyesea_ai_switcher_on('relay_' . $provider_id . '_enabled', false)) {
                 continue;
             }
+<<<<<<< HEAD
             if (WanYesea_AI_Relay::get_provider_base_url($provider_id) === '') {
+=======
+            if (Wanyesea_AI_Relay::get_provider_base_url($provider_id) === '') {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
                 continue;
             }
             if (!in_array($provider_id, $configured_ids, true)) {

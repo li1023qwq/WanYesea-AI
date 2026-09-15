@@ -77,7 +77,11 @@ function wanyesea_ai_connect_provider_meta() {
 function wanyesea_ai_connect_provider_ids() {
     return apply_filters(
         'wanyesea_ai_connect_provider_ids',
+<<<<<<< HEAD
         WanYesea_AI_Connectors::provider_ids()
+=======
+        Wanyesea_AI_Connectors::provider_ids()
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
     );
 }
 
@@ -136,7 +140,11 @@ function wanyesea_ai_connect_system_env_html() {
  * @return list<string>
  */
 function wanyesea_ai_connect_endpoint_probe_provider_ids() {
+<<<<<<< HEAD
     if (!class_exists('WanYesea_AI_Relay') || !WanYesea_AI_Relay::is_enabled()) {
+=======
+    if (!class_exists('Wanyesea_AI_Relay') || !Wanyesea_AI_Relay::is_enabled()) {
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
         return apply_filters('wanyesea_ai_connect_endpoint_probe_provider_ids', array());
     }
 

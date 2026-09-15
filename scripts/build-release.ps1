@@ -107,7 +107,11 @@ Write-Host "Release zip: $zipPath"
 Write-Host "Exclude rules: $ignoreFile ($($excludePatterns.Count) patterns)"
 Write-Host ""
 Write-Host "GitHub Actions (recommended):"
+<<<<<<< HEAD
 Write-Host "  1. Bump Version in wanyesea-ai.php + update_log.md"
+=======
+Write-Host "  1. Bump Version in index.php + update_log.md"
+>>>>>>> 722b81da7dc597250a1239cbe6c43324705723e9
 Write-Host "  2. git add . ; git commit -m ""vX.Y.Z: summary"" ; git push"
 Write-Host "  3. git tag vX.Y.Z ; git push origin vX.Y.Z"
 Write-Host "     -> workflow .github/workflows/release.yml builds zip and publishes Release"
