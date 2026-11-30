@@ -152,10 +152,8 @@ function wanyesea_ai_comment_reply_get_zibll_quick_phrases($comment = null) {
 
     $phrases = array();
 
-    if (function_exists('zib_get_quick_often_items')) {
-        $phrases = array_merge($phrases, (array) zib_get_quick_often_items());
-    } elseif (function_exists('_pz')) {
-        if (_pz('comment_quick_s')) {
+    if (function_exists('_pz')) {
+        if (_pz('comment_quick_s', true)) {
             $phrases = array_merge(
                 $phrases,
                 wanyesea_ai_comment_reply_parse_zibll_quick_option(_pz('comment_quick_often'))
@@ -167,6 +165,8 @@ function wanyesea_ai_comment_reply_get_zibll_quick_phrases($comment = null) {
                 wanyesea_ai_comment_reply_parse_zibll_quick_option(_pz('bbs_comment_quick_often'))
             );
         }
+    } elseif (function_exists('zib_get_quick_often_items')) {
+        $phrases = array_merge($phrases, (array) zib_get_quick_often_items());
     }
 
     if ($comment instanceof WP_Comment && (int) $comment->user_id > 0 && function_exists('zib_get_user_quick_often')) {
@@ -696,7 +696,7 @@ function wanyesea_ai_comment_reply_process($comment_id, array $args = array()) {
         return new WP_Error('wya_unavailable', '模型解析不可用');
     }
 
-    $model_pair = wanyesea_ai_post_draft_resolve_user_model_pair($provider_id, $model_id);
+    $model_pair = wanyesea_ai_post_draft_resolve_user_model_pair($provider_id, $model_id, 'comment');
     if (is_wp_error($model_pair)) {
         return $model_pair;
     }
@@ -964,7 +964,7 @@ function wanyesea_ai_rest_list_comment_reply_providers() {
 
     $providers = wanyesea_ai_post_draft_list_configured_providers();
     $default   = function_exists('wanyesea_ai_post_draft_resolve_text_model')
-        ? wanyesea_ai_post_draft_resolve_text_model()
+        ? wanyesea_ai_post_draft_resolve_text_model('comment')
         : null;
 
     return rest_ensure_response(
@@ -992,6 +992,22 @@ function wanyesea_ai_rest_list_comment_reply_models(WP_REST_Request $request) {
 /**
  * REST：预览或发布回复。
  */
+function wanyesea_ai_comment_reply_rest_error($result) {
+    $status = 400;
+    $data   = $result->get_error_data();
+    if (is_array($data) && isset($data['status']) && is_numeric($data['status'])) {
+        $status = (int) $data['status'];
+    } elseif ($result->get_error_code() === 'wya_disabled') {
+        $status = 403;
+    }
+
+    return new WP_Error(
+        $result->get_error_code(),
+        $result->get_error_message(),
+        array('status' => $status)
+    );
+}
+
 function wanyesea_ai_rest_create_comment_reply(WP_REST_Request $request) {
     $comment_id = (int) $request->get_param('comment_id');
     if ($comment_id <= 0) {
@@ -1018,11 +1034,7 @@ function wanyesea_ai_rest_create_comment_reply(WP_REST_Request $request) {
     );
 
     if (is_wp_error($result)) {
-        $status = 400;
-        if ($result->get_error_code() === 'wya_disabled') {
-            $status = 403;
-        }
-        return new WP_Error($result->get_error_code(), $result->get_error_message(), array('status' => $status));
+        return wanyesea_ai_comment_reply_rest_error($result);
     }
 
     return rest_ensure_response($result);
@@ -1180,7 +1192,7 @@ function wanyesea_ai_comment_reply_enqueue_assets($hook_suffix) {
         ? wanyesea_ai_post_draft_list_configured_providers()
         : array();
     $default_pair         = function_exists('wanyesea_ai_post_draft_resolve_text_model')
-        ? wanyesea_ai_post_draft_resolve_text_model()
+        ? wanyesea_ai_post_draft_resolve_text_model('comment')
         : null;
 
     wp_localize_script(

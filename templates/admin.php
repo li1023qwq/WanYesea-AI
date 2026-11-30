@@ -35,17 +35,25 @@ $zh_site      = function_exists('wanyesea_ai_i18n_locale_is_chinese') && wanyese
 $backups      = get_option($on . '_backup', array());
 $backup_count = is_array($backups) ? count($backups) : 0;
 
+$gateway_routing = class_exists('WanYesea_AI_Router') ? WanYesea_AI_Router::get() : array('default' => array('text' => array('provider' => '', 'model' => ''), 'image' => array('provider' => '', 'model' => ''), 'overrides' => array()), 'overrides' => array());
+$provider_choices = class_exists('WanYesea_AI_Provider_Registry') ? WanYesea_AI_Provider_Registry::choices() : array();
+// 「网关」Tab 是本站对外的接入点，统计也按接入点口径来。
+$gateway_online  = class_exists('WanYesea_AI_Gateway_Config') && WanYesea_AI_Gateway_Config::is_enabled();
+$gateway_keys    = class_exists('WanYesea_AI_Gateway_Store') ? WanYesea_AI_Gateway_Store::list_keys() : array();
+$gateway_active_keys = 0;
+foreach ($gateway_keys as $gateway_key_row) {
+    if ((int) ($gateway_key_row['status'] ?? 0) === 1) {
+        $gateway_active_keys++;
+    }
+}
+$gateway_models = class_exists('WanYesea_AI_Provider_Registry')
+    ? WanYesea_AI_Provider_Registry::all_model_ids('text')
+    : array();
+
 $tab_is = static function ($id) use ($active_tab) {
     return $active_tab === $id ? ' is-active' : '';
 };
 
-$official_base = static function ($pid) {
-    if (!class_exists('WanYesea_AI_Relay')) {
-        return '';
-    }
-    $urls = WanYesea_AI_Relay::official_base_urls();
-    return isset($urls[$pid]) ? $urls[$pid] : '';
-};
 ?>
 <div class="wrap wy-adm wy-adm--ai<?php echo !empty($ctx['is_dark']) ? ' wy-adm--dark' : ''; ?>"
      style="--wy-adm-accent:<?php echo esc_attr($ctx['accent']); ?>;<?php echo esc_attr($ctx['accent_vars']); ?>"
@@ -79,10 +87,10 @@ $official_base = static function ($pid) {
                         <span class="wy-adm__ver">v<?php echo esc_html($version); ?></span>
                     <?php endif; ?>
                 </h1>
-                <p class="wy-adm__desc">AI 连接与中转、统一网关、草稿声明、评论回复与能力测试。</p>
+                <p class="wy-adm__desc">上游供应商、对外 AI 网关、统一路由、草稿与评论回复。</p>
                 <p class="wy-adm__stats">
-                    <span class="wy-adm__stat<?php echo !empty($val('relay_enabled')) ? ' is-on' : ' is-off'; ?>">
-                        <?php echo !empty($val('relay_enabled')) ? 'API 中转已开' : 'API 中转关闭'; ?>
+                    <span class="wy-adm__stat<?php echo !empty($gateway_online) ? ' is-on' : ' is-off'; ?>">
+                        <?php echo !empty($gateway_online) ? '网关运行中' : '网关已关闭'; ?>
                     </span>
                     <span class="wy-adm__stat">作者：晚夜深秋</span>
                 </p>
@@ -94,12 +102,11 @@ $official_base = static function ($pid) {
 
         <nav class="wy-adm__tabs" aria-label="设置分区">
             <button type="button" class="wy-adm__tab<?php echo $tab_is('start'); ?>" data-wy-adm-tab="start">开始</button>
-            <button type="button" class="wy-adm__tab<?php echo $tab_is('connect'); ?>" data-wy-adm-tab="connect">AI 连接</button>
-            <button type="button" class="wy-adm__tab<?php echo $tab_is('gateway'); ?>" data-wy-adm-tab="gateway">统一网关</button>
+            <button type="button" class="wy-adm__tab<?php echo $tab_is('provider'); ?>" data-wy-adm-tab="provider">供应商</button>
+            <button type="button" class="wy-adm__tab<?php echo $tab_is('gateway'); ?>" data-wy-adm-tab="gateway">网关</button>
+            <button type="button" class="wy-adm__tab<?php echo $tab_is('routing'); ?>" data-wy-adm-tab="routing">路由</button>
+            <button type="button" class="wy-adm__tab<?php echo $tab_is('features'); ?>" data-wy-adm-tab="features">功能</button>
             <button type="button" class="wy-adm__tab<?php echo $tab_is('i18n'); ?>" data-wy-adm-tab="i18n">界面汉化</button>
-            <button type="button" class="wy-adm__tab<?php echo $tab_is('draft'); ?>" data-wy-adm-tab="draft">AI 草稿</button>
-            <button type="button" class="wy-adm__tab<?php echo $tab_is('comment'); ?>" data-wy-adm-tab="comment">评论回复</button>
-            <button type="button" class="wy-adm__tab<?php echo $tab_is('test'); ?>" data-wy-adm-tab="test">AI 测试</button>
             <button type="button" class="wy-adm__tab<?php echo $tab_is('log'); ?>" data-wy-adm-tab="log">更新日志</button>
             <button type="button" class="wy-adm__tab<?php echo $tab_is('backup'); ?>" data-wy-adm-tab="backup">备份导入</button>
         </nav>
@@ -128,12 +135,46 @@ $official_base = static function ($pid) {
                                 : 'WordPress 7.0+、WanYesea UI';
                             ?>。
                         </div>
+
+                        <div class="wya-gateway-overview">
+                            <div class="wya-gateway-overview__item">
+                                <span class="wya-gateway-overview__label">网关</span>
+                                <span class="wya-gateway-overview__value">
+                                    <?php echo $gateway_online
+                                        ? '<span class="wya-badge wya-badge--ok">运行中</span>'
+                                        : '<span class="wya-badge wya-badge--warn">已关闭</span>'; ?>
+                                </span>
+                            </div>
+                            <div class="wya-gateway-overview__item">
+                                <span class="wya-gateway-overview__label">可用模型</span>
+                                <span class="wya-gateway-overview__value"><?php echo esc_html((string) count($gateway_models)); ?> 个</span>
+                            </div>
+                            <div class="wya-gateway-overview__item">
+                                <span class="wya-gateway-overview__label">访问密钥</span>
+                                <span class="wya-gateway-overview__value"><?php echo esc_html((string) $gateway_active_keys); ?> 个启用</span>
+                            </div>
+                        </div>
+
+                        <p class="wy-adm__fname" style="margin:0 0 8px">系统与能力</p>
+                        <div class="wya-start-env">
+                            <?php
+                            if (function_exists('wanyesea_ai_connect_system_env_html')) {
+                                echo wp_kses_post(wanyesea_ai_connect_system_env_html());
+                            }
+                            if (function_exists('wanyesea_ai_connect_text_gen_env_html')) {
+                                echo wp_kses_post(wanyesea_ai_connect_text_gen_env_html());
+                            }
+                            if (function_exists('wanyesea_ai_connect_image_gen_env_html')) {
+                                echo wp_kses_post(wanyesea_ai_connect_image_gen_env_html());
+                            }
+                            ?>
+                        </div>
+
                         <ol class="wya-welcome-steps">
-                            <li>打开 <strong>AI 连接</strong>，确认环境检测就绪；</li>
-                            <li>开启 <strong>启用 API 中转</strong>，为需走网关的厂商打开中转；</li>
-                            <li>填写 API Key 与 Base URL 后保存（同步至 Connectors）；</li>
-                            <li>用 <strong>AI 测试</strong> Tab 验证文本 / 出图；</li>
-                            <li>在 WordPress「设置 → AI」启用所需实验功能。</li>
+                            <li>打开 <strong>供应商</strong>，确认环境检测就绪并配置上游 API Key；</li>
+                            <li>打开 <strong>网关</strong>，打开端点开关并创建访问密钥；</li>
+                            <li>在 <strong>路由</strong> 中设置默认文本 / 图像模型（可留空自动兜底）；</li>
+                            <li>在 <strong>供应商详情</strong>里「获取模型」「测试模型」，验证文本 / 出图链路。</li>
                         </ol>
                         <p class="wy-adm__fnote">
                             <a href="<?php echo esc_url($ai_settings); ?>">设置 → AI</a>
@@ -144,178 +185,210 @@ $official_base = static function ($pid) {
                 </section>
             </div>
 
-            <?php /* ========== AI 连接 ========== */ ?>
-            <div class="wy-adm__panel<?php echo $tab_is('connect'); ?> wya-section-ai-connect" data-wy-adm-panel="connect">
+<?php /* ========== 供应商 Provider ========== */ ?>
+            <div class="wy-adm__panel<?php echo $tab_is('provider'); ?>" data-wy-adm-panel="provider">
                 <section class="wy-adm__card">
                     <header class="wy-adm__cardhead">
-                        <h2 class="wy-adm__cardtitle">AI 连接与中转</h2>
-                        <p class="wy-adm__carddesc">默认走官方 API；开启中转后可为各厂商填写网关 Base URL 与密钥。</p>
+                        <h2 class="wy-adm__cardtitle">上游供应商</h2>
+                        <p class="wy-adm__carddesc">已配置的供应商显示在上方；未配置的厂商放在下方「添加供应商」里，点开即可填密钥与模型。</p>
                     </header>
-                    <div class="wy-adm__cardbody">
-                        <p class="wy-adm__fnote" style="margin-top:0">
-                            <a class="button button-secondary" href="<?php echo esc_url($ai_settings); ?>">AI 功能设置</a>
-                            <a class="button" href="<?php echo esc_url($connectors); ?>">官方连接页</a>
-                        </p>
-
-                        <p class="wy-adm__fname" style="margin:16px 0 8px">环境检测</p>
-                        <p class="wy-adm__fdesc" style="margin:0 0 12px">可使用表单中尚未保存的 API Key 做连通检测。</p>
-                        <div id="wya-connect-env-grid" class="wya-connect-env-grid-mount">
-                            <p class="muted-3-color em09">正在加载环境状态…</p>
+                    <div class="wy-adm__cardbody --flush">
+                        <div class="wya-prov" id="wya-providers" data-wya-providers>
+                            <div class="wya-prov__toolbar">
+                                <input type="search" class="wya-prov__search" data-wya-provider-search placeholder="查找供应商">
+                            </div>
+                            <div class="wya-prov__list" data-wya-provider-list>
+                                <p class="muted-3-color em09">正在加载供应商…</p>
+                            </div>
                         </div>
+                        <p class="wy-adm__fnote" style="margin:12px 0 0">
+                            <a href="<?php echo esc_url($ai_settings); ?>">AI 功能设置</a>
+                            · <a href="<?php echo esc_url($connectors); ?>">官方连接页</a>
+                        </p>
                     </div>
                 </section>
-
+            </div>
+            <?php /* ========== 网关（对外接入点） ========== */ ?>
+            <div class="wy-adm__panel<?php echo $tab_is('gateway'); ?> wya-section-ai-gateway" data-wy-adm-panel="gateway">
                 <section class="wy-adm__card">
                     <header class="wy-adm__cardhead">
-                        <h2 class="wy-adm__cardtitle">API 中转</h2>
-                        <p class="wy-adm__carddesc">关闭时隐藏厂商配置；开启后按厂商单独启用中转。</p>
+                        <h2 class="wy-adm__cardtitle">网关</h2>
+                        <p class="wy-adm__carddesc">
+                            本站对外提供的 OpenAI / Anthropic 兼容接入点。
+                            把下面的 <strong>Base URL</strong> 与 <strong>API 密钥</strong> 填进任何客户端
+                            （Codex、Cherry Studio、Cline、Roo Code 等）即可直接使用，模型填
+                            <code>auto</code> 或下面列出的任一 ID。
+                        </p>
                     </header>
                     <div class="wy-adm__cardbody">
-                        <div class="wy-adm__field wya-relay-master-field">
-                            <div class="wy-adm__fmeta">
-                                <span class="wy-adm__fname">启用 API 中转</span>
-                                <span class="wy-adm__fdesc">总开关。关闭后全部厂商配置区隐藏。</span>
+                        <?php if (function_exists('wanyesea_ai_gateway_access_html')) : ?>
+                            <div class="wya-gateway-access" data-wya-gateway-access>
+                                <?php echo wanyesea_ai_gateway_access_html(); // 自产转义 HTML，不过 wp_kses_post（会掉 input） ?>
                             </div>
-                            <div class="wy-adm__fctrl">
-                                <label class="wy-adm__switch">
-                                    <input type="checkbox" name="<?php echo $nm('relay_enabled'); ?>" value="1"
-                                           data-depend-id="relay_enabled"<?php echo $chk('relay_enabled'); ?>>
-                                    <span class="wy-adm__track" aria-hidden="true"></span>
-                                </label>
+                        <?php endif; ?>
+
+                        <?php if (function_exists('wanyesea_ai_gateway_keys_table_html')) : ?>
+                            <h3 class="wya-access__title" style="margin-top:20px">访问密钥</h3>
+                            <p class="wy-adm__fnote" style="margin:0 0 10px">
+                                密钥用于其他端接入本站网关。创建后明文只显示一次，请立即复制保存。
+                            </p>
+                            <div class="wya-gateway-keys" data-wya-gateway-keys
+                                 data-nonce="<?php echo esc_attr(function_exists('wanyesea_ai_gateway_admin_nonce') ? wanyesea_ai_gateway_admin_nonce() : ''); ?>"
+                                 data-ajax="<?php echo esc_attr(admin_url('admin-ajax.php')); ?>">
+                                <?php echo wanyesea_ai_gateway_keys_table_html(); ?>
                             </div>
+                        <?php endif; ?>
+
+                        <?php if (function_exists('wanyesea_ai_gateway_logs_table_html')) : ?>
+                            <h3 class="wya-access__title" style="margin-top:20px">最近调用</h3>
+                            <div class="wya-gateway-logs" data-wya-gateway-logs>
+                                <?php echo wanyesea_ai_gateway_logs_table_html(30); ?>
+                            </div>
+                        <?php endif; ?>
+
+                        <?php /* 端点总开关：关掉后所有 /wp-json/wanyesea-gateway/v1/* 返回 404 */ ?>
+                        <div class="wya-gateway-endpoint" data-wya-gateway-endpoint
+                             data-nonce="<?php echo esc_attr(function_exists('wanyesea_ai_gateway_admin_nonce') ? wanyesea_ai_gateway_admin_nonce() : ''); ?>"
+                             data-ajax="<?php echo esc_attr(admin_url('admin-ajax.php')); ?>"
+                             data-on="<?php echo class_exists('WanYesea_AI_Gateway_Config') && WanYesea_AI_Gateway_Config::is_enabled() ? '1' : '0'; ?>">
+                            <label class="wy-adm__switch">
+                                <input type="checkbox" data-wya-gateway-endpoint-toggle
+                                    <?php checked(class_exists('WanYesea_AI_Gateway_Config') && WanYesea_AI_Gateway_Config::is_enabled()); ?>>
+                                <span class="wy-adm__track" aria-hidden="true"></span>
+                            </label>
+                            <span class="wy-adm__fname" style="margin-left:8px">启用网关</span>
+                            <span class="wya-gateway-endpoint__hint muted-3-color em09" data-wya-gateway-endpoint-hint
+                                  style="margin-left:10px"></span>
+                            <p class="wy-adm__fnote" style="margin:8px 0 0">
+                                关闭后所有接入地址返回 404，已发给别人的客户端会立即失效。
+                            </p>
                         </div>
-
-                        <?php foreach ($provider_ids as $pid) :
-                            $pid   = sanitize_key((string) $pid);
-                            $meta  = isset($meta_all[$pid]) ? $meta_all[$pid] : array(
-                                'label'   => ucfirst($pid),
-                                'icon'    => 'fa fa-plug',
-                                'tagline' => '',
-                                'color'   => $pid,
-                            );
-                            $is_custom = function_exists('wanyesea_ai_is_custom_connect_provider')
-                                && wanyesea_ai_is_custom_connect_provider($pid);
-                            $key_field = 'connector_' . $pid . '_api_key';
-                            $key_set   = !empty($val($key_field));
-                            if (!$key_set && class_exists('WanYesea_AI_Connectors') && !$is_custom) {
-                                $key_set = WanYesea_AI_Connectors::is_configured($pid);
-                            }
-                            if (!$key_set && $is_custom && class_exists('WanYesea_AI_Custom_Connectors')) {
-                                $key_set = WanYesea_AI_Custom_Connectors::is_configured($pid);
-                            }
-                            $official = $official_base($pid);
-                            $block    = 'wya-provider-' . sanitize_html_class($pid);
-                            $show_if  = esc_attr($on . '[relay_enabled]');
-                            $cred_if  = esc_attr($on . '[relay_enabled]|' . $on . '[relay_' . $pid . '_enabled]');
-                            ?>
-                            <div class="wya-provider-block <?php echo esc_attr($block); ?>" data-wy-adm-show-if="<?php echo $show_if; ?>">
-                                <div class="wya-provider-head wya-provider-head--<?php echo esc_attr($meta['color']); ?>">
-                                    <div class="wya-provider-head__main">
-                                        <div class="wya-provider-head__brand">
-                                            <span class="wya-provider-head__icon"><i class="<?php echo esc_attr($meta['icon']); ?>"></i></span>
-                                            <span class="wya-provider-head__text">
-                                                <span class="wya-provider-head__title"><?php echo esc_html($meta['label']); ?></span>
-                                                <span class="wya-provider-head__tagline"><?php echo esc_html($meta['tagline']); ?></span>
-                                            </span>
-                                        </div>
-                                        <div class="wya-provider-head__actions">
-                                            <?php if ($key_set) : ?>
-                                                <span class="wya-badge wya-badge--ok">已配置</span>
-                                            <?php else : ?>
-                                                <span class="wya-badge wya-badge--warn">未配置</span>
-                                            <?php endif; ?>
-                                            <button type="button" class="button button-small wya-provider-probe-btn"
-                                                    data-wya-probe-run="<?php echo esc_attr($pid); ?>" data-wya-probe-in-card="1">
-                                                检测连通
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div class="wya-provider-head__meta">
-                                        <?php if ($official !== '') : ?>
-                                            官方 API：<code><?php echo esc_html($official); ?></code>
-                                        <?php endif; ?>
-                                    </div>
-                                    <div class="wya-provider-probe-inline" data-wya-probe-inline="<?php echo esc_attr($pid); ?>" hidden></div>
-                                </div>
-
-                                <div class="wy-adm__field wya-provider-block-field wya-provider-block-field--relay <?php echo esc_attr($block); ?>">
-                                    <div class="wy-adm__fmeta">
-                                        <span class="wy-adm__fname">启用中转</span>
-                                        <span class="wy-adm__fdesc">关闭时使用官方 API</span>
-                                    </div>
-                                    <div class="wy-adm__fctrl">
-                                        <label class="wy-adm__switch">
-                                            <input type="checkbox"
-                                                   name="<?php echo $nm('relay_' . $pid . '_enabled'); ?>"
-                                                   value="1"
-                                                   data-depend-id="relay_<?php echo esc_attr($pid); ?>_enabled"
-                                                <?php echo $chk('relay_' . $pid . '_enabled'); ?>>
-                                            <span class="wy-adm__track" aria-hidden="true"></span>
-                                        </label>
-                                    </div>
-                                </div>
-
-                                <div class="wy-adm__field wya-provider-block-field wya-provider-block-field--key <?php echo esc_attr($block); ?>"
-                                     data-wy-adm-show-if="<?php echo $cred_if; ?>">
-                                    <div class="wy-adm__fmeta">
-                                        <span class="wy-adm__fname">API Key</span>
-                                        <span class="wy-adm__fdesc">留空保存保持原密钥，输入 REMOVE 可清除</span>
-                                    </div>
-                                    <div class="wy-adm__fctrl">
-                                        <input class="wy-adm__input" type="password"
-                                               name="<?php echo $nm($key_field); ?>"
-                                               value=""
-                                               autocomplete="new-password"
-                                               placeholder="<?php echo $key_set ? esc_attr('留空则不修改') : 'sk-...'; ?>"
-                                               data-wya-key-input="<?php echo esc_attr($pid); ?>"
-                                               data-depend-id="<?php echo esc_attr($key_field); ?>">
-                                    </div>
-                                </div>
-
-                                <div class="wy-adm__field wya-provider-block-field wya-provider-block-field--url <?php echo esc_attr($block); ?>"
-                                     data-wy-adm-show-if="<?php echo $cred_if; ?>">
-                                    <div class="wy-adm__fmeta">
-                                        <span class="wy-adm__fname">中转 Base URL</span>
-                                        <span class="wy-adm__fdesc">须含版本路径，末尾不要 <code>/</code></span>
-                                    </div>
-                                    <div class="wy-adm__fctrl">
-                                        <input class="wy-adm__input" type="url"
-                                               name="<?php echo $nm('relay_' . $pid . '_base_url'); ?>"
-                                               value="<?php echo esc_attr($val('relay_' . $pid . '_base_url')); ?>"
-                                               placeholder="<?php echo esc_attr($official !== '' ? $official : 'https://your-proxy.com/v1'); ?>"
-                                               data-depend-id="relay_<?php echo esc_attr($pid); ?>_base_url">
-                                    </div>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-
-                        <details class="wya-ai-tips" style="margin-top:16px">
-                            <summary>使用说明</summary>
-                            <ul>
-                                <li>未开启「启用中转」或 Base URL 留空时，保持各厂商官方域名。</li>
-                                <li>自定义 Connector 的 API Key 与「设置 → 连接」双向同步。</li>
-                                <li>多网关集中管理见「统一网关」Tab。</li>
-                            </ul>
-                        </details>
                     </div>
                 </section>
             </div>
 
-            <?php /* ========== 统一网关 ========== */ ?>
-            <div class="wy-adm__panel<?php echo $tab_is('gateway'); ?> wya-section-ai-gateway" data-wy-adm-panel="gateway">
+            <?php /* ========== 路由 ========== */ ?>
+            <div class="wy-adm__panel<?php echo $tab_is('routing'); ?>" data-wy-adm-panel="routing">
                 <section class="wy-adm__card">
                     <header class="wy-adm__cardhead">
-                        <h2 class="wy-adm__cardtitle">多中转统一网关</h2>
-                        <p class="wy-adm__carddesc">独立 Provider（wanyesea-gateway*），支持 OpenAI Compatible 与 Anthropic Messages。修改后自动保存。</p>
+                        <h2 class="wy-adm__cardtitle">全局默认</h2>
+                        <p class="wy-adm__carddesc">请求指定模型时优先按模型反查 Provider；模型填 <code>auto</code> 或留空则按这里选择。</p>
                     </header>
                     <div class="wy-adm__cardbody">
-                        <div class="wy-adm__callout wy-adm__callout--info">
-                            根地址填 <code>https://你的网关.com</code>，勿填完整 <code>/v1/chat/completions</code>。
-                            API Key 同步至 <a href="<?php echo esc_url($connectors); ?>">设置 → 连接</a>。
+                        <?php
+                        $routing_defaults = isset($gateway_routing['default']) && is_array($gateway_routing['default'])
+                            ? $gateway_routing['default']
+                            : array();
+                        foreach (array('text' => '文本', 'image' => '图像') as $cap => $cap_label) :
+                            $row = isset($routing_defaults[$cap]) ? $routing_defaults[$cap] : array('provider' => '', 'model' => '');
+                            ?>
+                            <div class="wy-adm__field">
+                                <div class="wy-adm__fmeta">
+                                    <span class="wy-adm__fname">默认<?php echo esc_html($cap_label); ?> Provider</span>
+                                    <span class="wy-adm__fdesc">留空则使用首个可用 Provider</span>
+                                </div>
+                                <div class="wy-adm__fctrl">
+                                    <select class="wy-adm__select" name="<?php echo $nm('routing[default][' . $cap . '][provider]'); ?>">
+                                        <option value="">— 自动 —</option>
+                                        <?php foreach ($provider_choices as $pid => $plabel) : ?>
+                                            <option value="<?php echo esc_attr($pid); ?>"<?php selected($row['provider'], $pid); ?>>
+                                                <?php echo esc_html($plabel); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <input class="wy-adm__input" type="text"
+                                           name="<?php echo $nm('routing[default][' . $cap . '][model]'); ?>"
+                                           value="<?php echo esc_attr($row['model']); ?>"
+                                           list="wya-routing-<?php echo esc_attr($cap); ?>-models"
+                                           placeholder="模型 ID，留空自动选择">
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+
+                <section class="wy-adm__card">
+                    <header class="wy-adm__cardhead">
+                        <h2 class="wy-adm__cardtitle">特例覆盖</h2>
+                        <p class="wy-adm__carddesc">优先级：ability &gt; feature &gt; source；每行只覆盖指定能力。</p>
+                    </header>
+                    <div class="wy-adm__cardbody">
+                        <datalist id="wya-routing-text-models">
+                            <?php foreach (WanYesea_AI_Provider_Registry::all_model_ids('text') as $model_id) : ?>
+                                <option value="<?php echo esc_attr($model_id); ?>"></option>
+                            <?php endforeach; ?>
+                        </datalist>
+                        <datalist id="wya-routing-image-models">
+                            <?php foreach (WanYesea_AI_Provider_Registry::all_model_ids('image') as $model_id) : ?>
+                                <option value="<?php echo esc_attr($model_id); ?>"></option>
+                            <?php endforeach; ?>
+                        </datalist>
+                        <div class="wya-routing-rows" data-wya-routing-rows>
+                            <?php
+                            $overrides = isset($gateway_routing['overrides']) && is_array($gateway_routing['overrides'])
+                                ? $gateway_routing['overrides']
+                                : array();
+                            if ($overrides === array()) {
+                                $overrides = array(array('match' => 'source', 'value' => '', 'capability' => 'text', 'provider' => '', 'model' => '', 'enabled' => 1));
+                            }
+                            foreach ($overrides as $index => $override) :
+                                ?>
+                                <div class="wya-routing-row" data-wya-routing-row>
+                                    <select name="<?php echo $nm('routing[overrides][' . $index . '][match]'); ?>">
+                                        <?php
+                                        $match_types = array('source' => '来源', 'feature' => '功能', 'ability' => 'Ability');
+                                        foreach ($match_types as $mk => $ml) :
+                                            ?>
+                                            <option value="<?php echo esc_attr($mk); ?>"<?php selected($override['match'] ?? 'source', $mk); ?>><?php echo esc_html($ml); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <input type="text" name="<?php echo $nm('routing[overrides][' . $index . '][value]'); ?>"
+                                           value="<?php echo esc_attr((string) ($override['value'] ?? '')); ?>"
+                                           list="wya-routing-values" placeholder="如 inbound / title-generation / ai/title-generation">
+                                    <select name="<?php echo $nm('routing[overrides][' . $index . '][capability]'); ?>"
+                                            data-wya-routing-capability>
+                                        <option value="text"<?php selected($override['capability'] ?? 'text', 'text'); ?>>文本</option>
+                                        <option value="image"<?php selected($override['capability'] ?? 'text', 'image'); ?>>图像</option>
+                                    </select>
+                                    <select name="<?php echo $nm('routing[overrides][' . $index . '][provider]'); ?>">
+                                        <option value="">— 不覆盖 —</option>
+                                        <?php foreach ($provider_choices as $pid => $plabel) : ?>
+                                            <option value="<?php echo esc_attr($pid); ?>"<?php selected($override['provider'] ?? '', $pid); ?>>
+                                                <?php echo esc_html($plabel); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <input type="text" name="<?php echo $nm('routing[overrides][' . $index . '][model]'); ?>"
+                                           value="<?php echo esc_attr((string) ($override['model'] ?? '')); ?>"
+                                           list="wya-routing-<?php echo esc_attr(($override['capability'] ?? 'text') === 'image' ? 'image' : 'text'); ?>-models"
+                                           data-wya-routing-model placeholder="模型，留空自动">
+                                    <input type="hidden" name="<?php echo $nm('routing[overrides][' . $index . '][enabled]'); ?>" value="0">
+                                    <label><input type="checkbox" name="<?php echo $nm('routing[overrides][' . $index . '][enabled]'); ?>" value="1"
+                                        <?php echo !empty($override['enabled']) ? ' checked' : ''; ?>> 启用</label>
+                                    <button type="button" class="button button-small" data-wya-routing-remove>移除</button>
+                                </div>
+                            <?php endforeach; ?>
                         </div>
-                        <div id="wya-gateway-app" class="wya-gateway-app" data-wya-gateway-app>
-                            <p class="muted-3-color em09">正在加载网关配置…</p>
-                        </div>
+                        <datalist id="wya-routing-values">
+                            <option value="inbound"></option>
+                            <option value="draft"></option>
+                            <option value="comment"></option>
+                            <option value="im"></option>
+                            <?php
+                            if (function_exists('wanyesea_ai_text_generation_ability_names')) {
+                                foreach (wanyesea_ai_text_generation_ability_names() as $ability_name) {
+                                    echo '<option value="' . esc_attr($ability_name) . '"></option>';
+                                    $feature = strpos($ability_name, 'ai/') === 0 ? substr($ability_name, 3) : '';
+                                    if ($feature !== '') {
+                                        echo '<option value="' . esc_attr($feature) . '"></option>';
+                                    }
+                                }
+                            }
+                            ?>
+                        </datalist>
+                        <p style="margin-top:12px">
+                            <button type="button" class="button" data-wya-routing-add>添加覆盖</button>
+                        </p>
                     </div>
                 </section>
             </div>
@@ -348,8 +421,8 @@ $official_base = static function ($pid) {
                 </section>
             </div>
 
-            <?php /* ========== 草稿 ========== */ ?>
-            <div class="wy-adm__panel<?php echo $tab_is('draft'); ?>" data-wy-adm-panel="draft">
+            <?php /* ========== 功能（草稿 / 评论回复） ========== */ ?>
+            <div class="wy-adm__panel<?php echo $tab_is('features'); ?>" data-wy-adm-panel="features">
                 <section class="wy-adm__card">
                     <header class="wy-adm__cardhead">
                         <h2 class="wy-adm__cardtitle">AI 文章草稿</h2>
@@ -384,10 +457,7 @@ $official_base = static function ($pid) {
                         </div>
                     </div>
                 </section>
-            </div>
 
-            <?php /* ========== 评论回复 ========== */ ?>
-            <div class="wy-adm__panel<?php echo $tab_is('comment'); ?>" data-wy-adm-panel="comment">
                 <section class="wy-adm__card">
                     <header class="wy-adm__cardhead">
                         <h2 class="wy-adm__cardtitle">AI 评论回复</h2>
@@ -503,49 +573,6 @@ $official_base = static function ($pid) {
                 </section>
             </div>
 
-            <?php /* ========== AI 测试（合并原设置子页面） ========== */ ?>
-            <div class="wy-adm__panel<?php echo $tab_is('test'); ?>" data-wy-adm-panel="test">
-                <section class="wy-adm__card">
-                    <header class="wy-adm__cardhead">
-                        <h2 class="wy-adm__cardtitle">AI 能力测试</h2>
-                        <p class="wy-adm__carddesc">真实调用 WP AI Client，与写文章生成标题 / 出图相同链路。</p>
-                    </header>
-                    <div class="wy-adm__cardbody --flush">
-                        <div class="wya-test-lab-wrap wya-test-lab-wrap--embedded">
-                            <div class="wya-test-lab-panels">
-                                <section class="wya-test-lab-panel" id="wya-test-panel-text">
-                                    <h3>文本模型测试</h3>
-                                    <p class="description">选择模型并发送短提示词，验证 chat/completions。</p>
-                                    <div class="wya-test-lab-grid">
-                                        <?php
-                                        if (function_exists('wanyesea_ai_test_lab_text_provider_ids')
-                                            && function_exists('wanyesea_ai_test_lab_render_provider_card')) {
-                                            foreach (wanyesea_ai_test_lab_text_provider_ids() as $tp) {
-                                                wanyesea_ai_test_lab_render_provider_card($tp, 'text');
-                                            }
-                                        }
-                                        ?>
-                                    </div>
-                                </section>
-                                <section class="wya-test-lab-panel" id="wya-test-panel-image">
-                                    <h3>图像能力测试</h3>
-                                    <p class="description">出图可能需 30～180 秒。</p>
-                                    <div class="wya-test-lab-grid">
-                                        <?php
-                                        if (function_exists('wanyesea_ai_test_lab_image_provider_ids')
-                                            && function_exists('wanyesea_ai_test_lab_render_provider_card')) {
-                                            foreach (wanyesea_ai_test_lab_image_provider_ids() as $ip) {
-                                                wanyesea_ai_test_lab_render_provider_card($ip, 'image');
-                                            }
-                                        }
-                                        ?>
-                                    </div>
-                                </section>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-            </div>
 
             <?php /* ========== 更新日志 ========== */ ?>
             <div class="wy-adm__panel<?php echo $tab_is('log'); ?>" data-wy-adm-panel="log">
@@ -691,6 +718,9 @@ $official_base = static function ($pid) {
                     </header>
                     <div class="wy-adm__cardbody">
                         <div class="wy-adm__callout wy-adm__callout--warn">
+                            <strong>敏感信息提示：</strong>备份与导出文件包含供应商账号中的上游 API Key 明文，以及模型、路由和端点配置。请只保存到可信位置，不要上传到公开网盘或仓库。入站访问密钥不会导出。
+                        </div>
+                        <div class="wy-adm__callout wy-adm__callout--warn">
                             恢复备份后请先保存一次设置，再做其它操作。
                         </div>
                         <div class="wya-backup-list" data-wya-backup-list>
@@ -739,6 +769,7 @@ $official_base = static function ($pid) {
                 <section class="wy-adm__card">
                     <header class="wy-adm__cardhead">
                         <h2 class="wy-adm__cardtitle">导入与导出</h2>
+                        <p class="wy-adm__carddesc">JSON 中包含上游 API Key 明文；导入会覆盖当前供应商、模型与路由配置，并在覆盖前自动备份。</p>
                     </header>
                     <div class="wy-adm__cardbody">
                         <textarea class="wy-adm__input" rows="8" data-wya-import-json
@@ -756,7 +787,7 @@ $official_base = static function ($pid) {
 
         <div class="wy-adm__foot">
             <button type="submit" class="button button-primary button-hero">保存设置</button>
-            <span class="wy-adm__footnote">网关配置通过 REST 自动保存，无需点此按钮。</span>
+            <span class="wy-adm__footnote">出站网关的卡片会自动保存，其余设置仍由页面底部统一保存。</span>
         </div>
     </form>
 </div>

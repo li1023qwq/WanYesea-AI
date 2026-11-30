@@ -121,6 +121,29 @@ function wanyesea_ai_test_lab_list_model_ids($provider_id, $capability = 'text',
 }
 
 /**
+ * 模型库有该厂商数据时，只保留已启用且声明了对应能力的模型。
+ *
+ * @param string      $provider_id
+ * @param string      $capability text|image
+ * @param list<string> $models
+ * @return list<string>
+ */
+function wanyesea_ai_test_lab_filter_model_ids($provider_id, $capability, array $models) {
+    if (!class_exists('WanYesea_AI_Provider_Models')
+        || !WanYesea_AI_Provider_Models::has_data($provider_id)) {
+        return array_values($models);
+    }
+
+    return array_values(array_filter($models, static function ($model_id) use ($provider_id, $capability) {
+        return WanYesea_AI_Provider_Models::allows_model(
+            $provider_id,
+            (string) $model_id,
+            $capability
+        );
+    }));
+}
+
+/**
  * @return list<string>
  */
 function wanyesea_ai_test_lab_text_provider_ids() {
@@ -169,7 +192,11 @@ function wanyesea_ai_test_lab_render_provider_card($provider_id, $section) {
         ? wanyesea_ai_provider_registry_status($provider_id)
         : array('registry_ok' => false);
 
-    $models = wanyesea_ai_test_lab_list_model_ids($provider_id, $section);
+    $models = wanyesea_ai_test_lab_filter_model_ids(
+        $provider_id,
+        $section,
+        wanyesea_ai_test_lab_list_model_ids($provider_id, $section)
+    );
 
     $color_class = sanitize_html_class($meta['color'] ?? $provider_id);
     $endpoint_url = $endpoint['url'] !== '' ? $endpoint['url'] : '—';
@@ -226,56 +253,6 @@ function wanyesea_ai_test_lab_render_provider_card($provider_id, $section) {
 }
 
 /**
- * 设置子页面 HTML。
- */
-function wanyesea_ai_test_lab_render_page() {
-    if (!current_user_can('manage_options')) {
-        wp_die(esc_html__('您没有权限访问此页面。'));
-    }
-
-    $plugin_name = WanYesea_AI_Config::get_name();
-    $settings_url = admin_url('admin.php?page=' . WANYESEA_AI_SLUG);
-    ?>
-    <div class="wrap wya-test-lab-wrap">
-        <h1><?php echo esc_html('晚夜深秋-AI测试'); ?>
-            <span class="wya-version-badge"><?php echo esc_html(WanYesea_AI_Config::get_version_label()); ?></span>
-        </h1>
-        <p class="description">
-            在此对各厂商的<strong>文本模型</strong>与<strong>图像能力</strong>做真实调用测试（走 WP AI Client，与写文章生成标题 / 出图相同链路）。
-            API Key 请在 <a href="<?php echo esc_url($settings_url); ?>"><?php echo esc_html($plugin_name); ?> → AI 连接 / AI 统一网关</a> 或
-            <a href="<?php echo esc_url(admin_url('options-connectors.php')); ?>">设置 → 连接</a> 中配置。
-        </p>
-
-        <div class="wya-test-lab-panels">
-            <section class="wya-test-lab-panel" id="wya-test-panel-text">
-                <h2>文本模型测试</h2>
-                <p class="description">对每个已配置密钥的厂商选择模型并发送短提示词，验证 <code>chat/completions</code> 是否可用。</p>
-                <div class="wya-test-lab-grid">
-                    <?php
-                    foreach (wanyesea_ai_test_lab_text_provider_ids() as $provider_id) {
-                        wanyesea_ai_test_lab_render_provider_card($provider_id, 'text');
-                    }
-                    ?>
-                </div>
-            </section>
-
-            <section class="wya-test-lab-panel" id="wya-test-panel-image">
-                <h2>图像能力测试</h2>
-                <p class="description">支持 Google、OpenAI、SenseNova 等出图模型；生成可能需 30～180 秒。</p>
-                <div class="wya-test-lab-grid">
-                    <?php
-                    foreach (wanyesea_ai_test_lab_image_provider_ids() as $provider_id) {
-                        wanyesea_ai_test_lab_render_provider_card($provider_id, 'image');
-                    }
-                    ?>
-                </div>
-            </section>
-        </div>
-    </div>
-    <?php
-}
-
-/**
  * AJAX：加载模型列表。
  */
 function wanyesea_ai_ajax_test_lab_models() {
@@ -293,6 +270,8 @@ function wanyesea_ai_ajax_test_lab_models() {
     }
 
     $models = wanyesea_ai_test_lab_list_model_ids($provider_id, $capability, true);
+
+    $models = wanyesea_ai_test_lab_filter_model_ids($provider_id, $capability, $models);
 
     wp_send_json_success(array(
         'provider_id' => $provider_id,

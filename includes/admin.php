@@ -9,6 +9,7 @@ if (!defined('ABSPATH')) {
 
 define('WANYESEA_AI_SLUG', 'wanyesea-ai');
 define('WANYESEA_AI_OPTION', 'wanyesea_ai_options');
+define('WANYESEA_AI_UI_REPO', 'li1023qwq/WanYesea-UI');
 
 /**
  * 清空 WanYesea_AI() 静态缓存。
@@ -89,9 +90,13 @@ function wanyesea_ai_admin_handle_save()
      */
     do_action('wanyesea_ai_options_saved', $clean);
 
-    wanyesea_ai_admin_redirect(
-        add_query_arg('settings-updated', '1', admin_url('admin.php?page=' . WANYESEA_AI_SLUG))
-    );
+    // 带上 wy_tab：保存后停在当前标签页，不回跳到第一个
+    $ai_url = admin_url('admin.php?page=' . WANYESEA_AI_SLUG);
+    $ai_to  = function_exists('wanyesea_ui_admin_saved_redirect')
+        ? wanyesea_ui_admin_saved_redirect($ai_url)
+        : add_query_arg('settings-updated', '1', $ai_url);
+
+    wanyesea_ai_admin_redirect($ai_to);
 }
 add_action('wp_loaded', 'wanyesea_ai_admin_handle_save', 1);
 
@@ -264,7 +269,8 @@ function wanyesea_ai_admin_redirect_legacy_test_lab()
     if ($page !== 'wanyesea-ai-test-lab') {
         return;
     }
-    wanyesea_ai_admin_redirect(admin_url('admin.php?page=' . WANYESEA_AI_SLUG . '&tab=test'));
+    // wy_tab 是新参数名；老地址 ?tab= 仍被解析（见页面渲染处）
+    wanyesea_ai_admin_redirect(admin_url('admin.php?page=' . WANYESEA_AI_SLUG . '&wy_tab=provider'));
 }
 add_action('wp_loaded', 'wanyesea_ai_admin_redirect_legacy_test_lab', 0);
 
@@ -282,7 +288,7 @@ function wanyesea_ai_ui_register()
     wanyesea_ui_register_plugin(array(
         'slug'        => WANYESEA_AI_SLUG,
         'name'        => 'AI插件',
-        'description' => 'AI 连接、统一网关、草稿与评论回复；含能力测试。',
+        'description' => '上游 AI 供应商、出站 AI 网关、统一路由、草稿与评论回复。',
         'version'     => $ver,
         'icon'        => 'dashicons-superhero',
         'group'       => 'plugins',
@@ -354,13 +360,6 @@ function wanyesea_ai_admin_assets($hook)
         $css_ver
     );
 
-    wp_enqueue_style(
-        'wanyesea-ai-test-lab',
-        WANYESEA_AI_URL . '/assets/wanyesea-ai-test-lab.css',
-        array('wanyesea-ai-admin'),
-        $ver
-    );
-
     $js_deps = array('jquery');
     if (wp_script_is('wanyesea-ui-admin-card', 'registered') || wp_script_is('wanyesea-ui-admin-card', 'enqueued')) {
         $js_deps[] = 'wanyesea-ui-admin-card';
@@ -375,20 +374,28 @@ function wanyesea_ai_admin_assets($hook)
     );
 
     wp_enqueue_script(
-        'wanyesea-ai-gateway',
-        WANYESEA_AI_URL . '/assets/wanyesea-ai-gateway.js',
+        'wanyesea-ai-providers',
+        WANYESEA_AI_URL . '/assets/wanyesea-ai-providers.js',
         array('jquery'),
-        $ver,
+        is_readable(WANYESEA_AI_PATH . 'assets/wanyesea-ai-providers.js')
+            ? (string) filemtime(WANYESEA_AI_PATH . 'assets/wanyesea-ai-providers.js')
+            : $ver,
         true
     );
 
-    wp_enqueue_script(
-        'wanyesea-ai-test-lab',
-        WANYESEA_AI_URL . '/assets/wanyesea-ai-test-lab.js',
-        array('jquery'),
-        $ver,
-        true
-    );
+    // 「网关」Tab：本站对外的接入点面板（密钥 CRUD、端点开关、示例复制）。
+    // 交互走 admin-ajax，nonce 由模板里的 data-nonce 提供，这里只需加载脚本。
+    if (file_exists(WANYESEA_AI_PATH . 'assets/wanyesea-ai-gateway.js')) {
+        wp_enqueue_script(
+            'wanyesea-ai-gateway',
+            WANYESEA_AI_URL . '/assets/wanyesea-ai-gateway.js',
+            array('jquery'),
+            is_readable(WANYESEA_AI_PATH . 'assets/wanyesea-ai-gateway.js')
+                ? (string) filemtime(WANYESEA_AI_PATH . 'assets/wanyesea-ai-gateway.js')
+                : $ver,
+            true
+        );
+    }
 
     $official_providers = class_exists('WanYesea_AI_Connectors')
         ? WanYesea_AI_Connectors::provider_ids()
@@ -400,16 +407,23 @@ function wanyesea_ai_admin_assets($hook)
         ? wanyesea_ai_gateway_text_provider_ids()
         : array();
 
-    $env_grid_html = function_exists('wanyesea_ai_connect_env_grid_html')
-        ? wanyesea_ai_connect_env_grid_html()
-        : '';
-
     wp_localize_script(
-        'wanyesea-ai-gateway',
-        'wanyeseaAiGateway',
+        'wanyesea-ai-providers',
+        'wanyeseaAiProviders',
         array(
-            'restUrl'   => esc_url_raw(rest_url('wanyesea-ai/v1')),
-            'restNonce' => wp_create_nonce('wp_rest'),
+            'restUrl'      => esc_url_raw(rest_url('wanyesea-ai/v1')),
+            'restNonce'    => wp_create_nonce('wp_rest'),
+            'ajaxUrl'      => admin_url('admin-ajax.php'),
+            'testNonce'    => wp_create_nonce('wanyesea_ai_test_lab'),
+            'defaults'     => array(
+                'textPrompt'  => '请用一句话介绍你自己，不超过 30 字。',
+                'imagePrompt' => 'A minimal flat icon of a moon over calm sea, teal and white, no text.',
+            ),
+            'i18n'         => array(
+                'loading'   => '加载中…',
+                'saved'     => '已保存',
+                'networkError' => '请求失败，请稍后重试',
+            ),
         )
     );
 
@@ -420,9 +434,7 @@ function wanyesea_ai_admin_assets($hook)
             'providers'         => array_values(array_unique(array_merge($official_providers, $custom_providers, $gateway_providers))),
             'officialProviders' => $official_providers,
             'customProviders'   => $custom_providers,
-            'envGridHtml'       => $env_grid_html,
             'ajaxUrl'           => admin_url('admin-ajax.php'),
-            'probeNonce'        => wp_create_nonce('wanyesea_ai_probe'),
             'backupNonce'       => wp_create_nonce('wanyesea_ai_backup'),
             'exportNonce'       => wp_create_nonce('wanyesea_ai_options_export'),
             'importNonce'       => wp_create_nonce('wanyesea_ai_options_import'),
@@ -438,41 +450,6 @@ function wanyesea_ai_admin_assets($hook)
                 'latency'      => '耗时',
                 'endpoint'     => '端点',
                 'httpCode'     => 'HTTP',
-            ),
-        )
-    );
-
-    $meta = function_exists('wanyesea_ai_connect_provider_meta') ? wanyesea_ai_connect_provider_meta() : array();
-
-    wp_localize_script(
-        'wanyesea-ai-test-lab',
-        'wanyeseaAiTestLab',
-        array(
-            'ajaxUrl'        => admin_url('admin-ajax.php'),
-            'nonce'          => wp_create_nonce('wanyesea_ai_test_lab'),
-            'probeNonce'     => wp_create_nonce('wanyesea_ai_probe'),
-            'settingsUrl'    => admin_url('admin.php?page=' . WANYESEA_AI_SLUG),
-            'connectorsUrl'  => admin_url('options-connectors.php'),
-            'textProviders'  => function_exists('wanyesea_ai_test_lab_text_provider_ids')
-                ? wanyesea_ai_test_lab_text_provider_ids()
-                : array(),
-            'imageProviders' => function_exists('wanyesea_ai_test_lab_image_provider_ids')
-                ? wanyesea_ai_test_lab_image_provider_ids()
-                : array(),
-            'providerMeta'   => $meta,
-            'defaults'       => array(
-                'textPrompt'  => '请用一句话介绍你自己，不超过 30 字。',
-                'imagePrompt' => 'A minimal flat icon of a moon over calm sea, teal and white, no text.',
-            ),
-            'i18n'           => array(
-                'probe'        => '检测端点',
-                'loadModels'   => '加载模型',
-                'testText'     => '测试文本',
-                'testImage'    => '测试出图',
-                'working'      => '执行中…',
-                'noKey'        => '未配置 API Key',
-                'pickModel'    => '请先选择模型',
-                'networkError' => '请求失败',
             ),
         )
     );
@@ -544,14 +521,113 @@ function wanyesea_ai_admin_page()
             'version'     => $ver,
         );
 
-    $active_tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : 'start';
-    $allowed    = array('start', 'connect', 'gateway', 'i18n', 'draft', 'comment', 'test', 'log', 'backup');
+    $allowed = array('start', 'provider', 'gateway', 'routing', 'features', 'i18n', 'log', 'backup');
+
+    // 旧 Tab id 别名：老书签 / 保存回跳不能 404。
+    $tab_aliases = array(
+        'connect'  => 'provider',
+        'test'     => 'provider',
+        'diagnose' => 'provider',
+        'draft'    => 'features',
+        'comment'  => 'features',
+    );
+
+    // 统一走 UI 外壳的解析（wy_tab 优先，tab 作为历史地址保留），
+    // 保存回跳时才能停在保存前那个标签页。
+    $active_tab = function_exists('wanyesea_ui_admin_tab')
+        ? wanyesea_ui_admin_tab(
+            isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : 'start',
+            $allowed
+        )
+        : (isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : 'start');
+
+    if (isset($tab_aliases[$active_tab])) {
+        $active_tab = $tab_aliases[$active_tab];
+    }
+
     if (!in_array($active_tab, $allowed, true)) {
         $active_tab = 'start';
     }
 
     $template = WANYESEA_AI_PATH . 'templates/admin.php';
     include $template;
+}
+
+/**
+ * 检查 UI 是否已安装（包括未启用、安装在非默认目录的情况）。
+ *
+ * @return bool
+ */
+function wanyesea_ai_ui_is_installed()
+{
+    if (!function_exists('get_plugins')) {
+        require_once ABSPATH . 'wp-admin/includes/plugin.php';
+    }
+
+    foreach (get_plugins() as $file => $plugin) {
+        if ($file === 'WanYesea-UI/wanyesea-ui.php'
+            || (basename($file) === 'wanyesea-ui.php'
+                && isset($plugin['TextDomain']) && $plugin['TextDomain'] === 'wanyesea-ui')) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * 只使用 UI 仓库正式 Release 中的安装包，不把源码 ZIP 当作安装包。
+ *
+ * @return array
+ */
+function wanyesea_ai_ui_release_package()
+{
+    $cache_key = 'wanyesea_ai_ui_release_package';
+    $cached = get_site_transient($cache_key);
+    if (is_array($cached) && isset($cached['state'])) {
+        return $cached;
+    }
+
+    $release = array('state' => 'unavailable', 'url' => '', 'version' => '');
+    $response = wp_remote_get('https://api.github.com/repos/' . WANYESEA_AI_UI_REPO . '/releases/latest', array(
+        'timeout' => 8,
+        'headers' => array(
+            'Accept'     => 'application/vnd.github+json',
+            'User-Agent' => 'wanyesea-ai/' . WANYESEA_AI_VERSION,
+        ),
+    ));
+
+    if (!is_wp_error($response)) {
+        $code = (int) wp_remote_retrieve_response_code($response);
+        if ($code === 404) {
+            $release['state'] = 'not-published';
+        } elseif ($code === 200) {
+            $data = json_decode((string) wp_remote_retrieve_body($response), true);
+            if (is_array($data) && empty($data['draft']) && empty($data['prerelease'])
+                && isset($data['tag_name']) && is_string($data['tag_name'])
+                && preg_match('/^v\d+(?:\.\d+){1,3}$/', $data['tag_name'])) {
+                $release['state'] = 'no-package';
+                $tag = $data['tag_name'];
+                $url = 'https://github.com/' . WANYESEA_AI_UI_REPO . '/releases/download/' . $tag . '/WanYesea-UI.zip';
+                $assets = isset($data['assets']) && is_array($data['assets']) ? $data['assets'] : array();
+                foreach ($assets as $asset) {
+                    if (is_array($asset) && isset($asset['name'], $asset['browser_download_url'])
+                        && $asset['name'] === 'WanYesea-UI.zip' && $asset['browser_download_url'] === $url) {
+                        $release = array('state' => 'available', 'url' => $url, 'version' => $tag);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    set_site_transient(
+        $cache_key,
+        $release,
+        $release['state'] === 'available' ? 30 * MINUTE_IN_SECONDS : 5 * MINUTE_IN_SECONDS
+    );
+
+    return $release;
 }
 
 /**
@@ -576,7 +652,29 @@ function wanyesea_ai_admin_notice_ui()
     }
 
     echo '<div class="notice notice-warning"><p>';
-    echo esc_html__('「WanYesea AI」建议安装并启用「WanYesea UI」插件，以获得统一的卡片式后台体验。', 'wanyesea-ai');
+    if (wanyesea_ai_ui_is_installed()) {
+        echo esc_html__('「WanYesea UI」已安装，但当前未生效；请在插件列表确认启用状态。', 'wanyesea-ai');
+    } else {
+        echo esc_html__('「WanYesea AI」建议安装并启用「WanYesea UI」，以获得统一的卡片式后台体验。', 'wanyesea-ai');
+        $release = wanyesea_ai_ui_release_package();
+        if ($release['state'] === 'available') {
+            echo ' <a href="' . esc_url($release['url']) . '" target="_blank" rel="noopener noreferrer">';
+            echo sprintf(esc_html__('下载最新版安装包（%s）', 'wanyesea-ai'), esc_html($release['version']));
+            echo '</a>';
+            echo ' ' . esc_html__('下载后可通过「插件 → 安装插件 → 上传插件」手动安装。', 'wanyesea-ai');
+        } else {
+            if ($release['state'] === 'not-published') {
+                echo ' ' . esc_html__('官方尚未发布正式安装包。', 'wanyesea-ai');
+            } elseif ($release['state'] === 'no-package') {
+                echo ' ' . esc_html__('最新正式版本尚无 WanYesea-UI.zip 安装包。', 'wanyesea-ai');
+            } else {
+                echo ' ' . esc_html__('暂时无法核实最新版安装包。', 'wanyesea-ai');
+            }
+            echo ' <a href="' . esc_url('https://github.com/' . WANYESEA_AI_UI_REPO . '/releases')
+                . '" target="_blank" rel="noopener noreferrer">'
+                . esc_html__('查看官方发布页', 'wanyesea-ai') . '</a>';
+        }
+    }
     echo '</p></div>';
 }
 add_action('admin_notices', 'wanyesea_ai_admin_notice_ui');
@@ -596,9 +694,19 @@ function wanyesea_ai_ajax_options_export()
         $data = array();
     }
 
+    $payload = array(
+        '_wanyesea_ai_export' => 1,
+        'version'             => defined('WANYESEA_AI_VERSION') ? WANYESEA_AI_VERSION : '',
+        'exported_at'         => gmdate('c'),
+        'options'             => $data,
+        'gateway'             => function_exists('wanyesea_ai_backup_gateway_snapshot')
+            ? wanyesea_ai_backup_gateway_snapshot()
+            : array(),
+    );
+
     wp_send_json_success(array(
         'filename' => 'WanYesea_AI-export-' . gmdate('Ymd-His') . '.json',
-        'json'     => wp_json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
+        'json'     => wp_json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
     ));
 }
 add_action('wp_ajax_wanyesea_ai_options_export', 'wanyesea_ai_ajax_options_export');

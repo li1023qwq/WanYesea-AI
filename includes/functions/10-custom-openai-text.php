@@ -30,6 +30,16 @@ function wanyesea_ai_should_skip_openai_compatible_model($model_id) {
         return true;
     }
 
+    // Non-chat model families take precedence over keyword based inference.
+    if (class_exists('WanYesea_AI_Provider_Models')) {
+        $capabilities = WanYesea_AI_Provider_Models::infer_capabilities_for_provider('nvidia', $model_id);
+        if (in_array('embedding', $capabilities, true)
+            || in_array('rerank', $capabilities, true)
+            || in_array('audio', $capabilities, true)) {
+            return true;
+        }
+    }
+
     $skip_patterns = array(
         'embed',
         'embedding',
@@ -165,7 +175,84 @@ function wanyesea_ai_filter_chat_text_model_ids(array $model_ids) {
 }
 
 /**
+ * 某自定义厂商「已知可用」的文本模型 ID（按可信度排序）。
+ *
+ * 为什么要这个函数：原先各处都只看 `preferred_model_hint` 这一个写死的字符串，
+ * 于是厂商下线/改名一个模型，整个插件就只认那个不存在的 ID —— 真实模型全被
+ * 挡在门外（`wanyesea_ai_text_developer_model_pair_is_allowed()` 只认 hint 表里的
+ * 键，管理员在开发者模式里选任何真实模型都会被清成那个死 ID）。
+ *
+ * 模型 ID 优先来自管理员在「厂商设置 → 模型」里勾选启用、且元数据声明支持
+ * 文本输出的模型。模型库为空时退回 Connector 配置里的默认模型；没有 Key 时
+ * 仍返回空数组，由调用方按“未知”处理。
+ *
+ * **只读本地选项，不发 HTTP**：这个函数会从「读取开发者选项」这条热路径上被调到，
+ * 在那里探测 `/models` 会让每次读设置都等一次网络。
+ *
+ * 返回空数组表示「不知道有哪些模型」，而不是「没有可用模型」。调用方必须区分这两者：
+ * 拿不到信息时不要拿它当白名单去拒绝，否则就会重演「厂商下线一个模型、真实模型全被拒」。
+ *
+ * @param string $provider_id
+ * @return list<string>
+ */
+function wanyesea_ai_custom_provider_known_text_model_ids($provider_id) {
+    $provider_id = sanitize_key((string) $provider_id);
+
+    if ($provider_id === '') {
+        return array();
+    }
+
+    if (function_exists('wanyesea_ai_get_custom_connector_api_key_resolved')
+        && wanyesea_ai_get_custom_connector_api_key_resolved($provider_id) === '') {
+        return array();
+    }
+
+    $ids          = array();
+    $has_library  = class_exists('WanYesea_AI_Provider_Models')
+        && WanYesea_AI_Provider_Models::has_data($provider_id);
+
+    if ($has_library) {
+        $ids = WanYesea_AI_Provider_Models::active_ids($provider_id, 'text');
+    }
+
+    /*
+     * 只有模型库完全没有数据时才回退配置默认值。
+     *
+     * 模型库有数据但管理员取消了全部文本模型勾选，是明确的“没有可用模型”；
+     * 此时不能再把 preferred_model_hint 加回来，否则会绕过管理员的禁用选择。
+     */
+    if (!$has_library && class_exists('WanYesea_AI_Custom_Connectors')) {
+        $defs = WanYesea_AI_Custom_Connectors::definitions();
+        $def  = isset($defs[$provider_id]) && is_array($defs[$provider_id])
+            ? $defs[$provider_id]
+            : array();
+
+        $fallback = '';
+        if (!empty($def['preferred_model_hint'])) {
+            $fallback = trim((string) $def['preferred_model_hint']);
+        } elseif (!empty($def['default_model'])) {
+            $fallback = trim((string) $def['default_model']);
+        }
+
+        if ($fallback !== '') {
+            $ids = array($fallback);
+        }
+    }
+
+    $ids = array_values(array_unique(array_filter(array_map('strval', $ids), function ($id) {
+        return $id !== '' && !wanyesea_ai_is_nvidia_nim_entity_extraction_model($id);
+    })));
+
+    return apply_filters('wanyesea_ai_custom_provider_known_text_model_ids', $ids, $provider_id);
+}
+
+/**
  * 自定义 Provider 的静态文本模型表（/models 被跳过或失败时写入 Registry）。
+ *
+ * 这张表是「没有网络、也不能读模型库时」的最后兜底，所以只放**已知存在**的模型。
+ * 早先只放 `preferred_model_hint` 一个，一旦厂商下线它，整张表就只剩一个死 ID ——
+ * 而这张表同时被当成「允许哪些模型」的白名单（见
+ * `wanyesea_ai_text_developer_model_pair_is_allowed()`），后果是真实模型全被拒绝。
  *
  * @return array<string, ModelMetadata>
  */
@@ -182,46 +269,25 @@ function wanyesea_ai_custom_provider_text_models_fallback_map($provider_id) {
         return array();
     }
 
-    $defs = WanYesea_AI_Custom_Connectors::definitions();
-    $def  = isset($defs[$provider_id]) && is_array($defs[$provider_id]) ? $defs[$provider_id] : array();
+    $ids = wanyesea_ai_custom_provider_known_text_model_ids($provider_id);
 
-    $hint = '';
-    if (!empty($def['preferred_model_hint'])) {
-        $hint = trim((string) $def['preferred_model_hint']);
-    } elseif (!empty($def['default_model'])) {
-        $hint = trim((string) $def['default_model']);
-    }
-
-    if ($hint === '' || wanyesea_ai_is_nvidia_nim_entity_extraction_model($hint)) {
+    if ($ids === array()) {
         return array();
     }
 
-    $options = wanyesea_ai_openai_compatible_chat_text_model_options(
-        function_exists('wanyesea_ai_custom_provider_supports_vision_input')
-            && wanyesea_ai_custom_provider_supports_vision_input($provider_id)
-    );
-
-    $map = array(
-        $hint => new ModelMetadata(
-            $hint,
-            $hint,
+    $map = array();
+    foreach ($ids as $model_id) {
+        $model_data = WanYesea_AI_Provider_Models::get_model($provider_id, $model_id);
+        $model_data = is_array($model_data) ? $model_data : array('id' => $model_id);
+        $map[$model_id] = new ModelMetadata(
+            $model_id,
+            (string) ($model_data['name'] ?? $model_id),
             array(CapabilityEnum::textGeneration(), CapabilityEnum::chatHistory()),
-            $options
-        ),
-    );
-
-    if ($provider_id === 'sensenova') {
-        foreach (array('deepseek-v4-flash') as $extra_id) {
-            if ($extra_id === $hint || isset($map[$extra_id])) {
-                continue;
-            }
-            $map[$extra_id] = new ModelMetadata(
-                $extra_id,
-                $extra_id,
-                array(CapabilityEnum::textGeneration(), CapabilityEnum::chatHistory()),
-                $options
-            );
-        }
+            wanyesea_ai_openai_compatible_chat_text_model_options(
+                wanyesea_ai_openai_compatible_model_supports_image_input($model_data, $provider_id),
+                $model_data
+            )
+        );
     }
 
     return apply_filters('wanyesea_ai_custom_provider_text_models_fallback_map', $map, $provider_id);
@@ -229,6 +295,8 @@ function wanyesea_ai_custom_provider_text_models_fallback_map($provider_id) {
 
 /**
  * 自定义 Connector 的默认文本模型 ID（不触发 /models）。
+ *
+ * 只返回管理员在厂商设置里勾选启用的第一个文本模型。
  */
 function wanyesea_ai_get_text_model_hint_for_provider($provider_id) {
     $provider_id = sanitize_key((string) $provider_id);
@@ -237,18 +305,14 @@ function wanyesea_ai_get_text_model_hint_for_provider($provider_id) {
         return '';
     }
 
-    if (class_exists('WanYesea_AI_Custom_Connectors')) {
-        $defs = WanYesea_AI_Custom_Connectors::definitions();
-        $def  = isset($defs[$provider_id]) && is_array($defs[$provider_id]) ? $defs[$provider_id] : array();
-        if (!empty($def['preferred_model_hint'])) {
-            return trim((string) $def['preferred_model_hint']);
-        }
-        if (!empty($def['default_model'])) {
-            return trim((string) $def['default_model']);
+    if (function_exists('wanyesea_ai_custom_provider_known_text_model_ids')) {
+        $known = wanyesea_ai_custom_provider_known_text_model_ids($provider_id);
+        if ($known !== array()) {
+            return (string) $known[0];
         }
     }
 
-    return $provider_id === 'sensenova' ? 'sensenova-6.7-flash-lite' : '';
+    return '';
 }
 
 /**
@@ -302,9 +366,13 @@ function wanyesea_ai_create_custom_text_model_for_id($provider_id, $model_id) {
     }
 
     try {
-        $options = wanyesea_ai_openai_compatible_chat_text_model_options(
-            function_exists('wanyesea_ai_custom_provider_supports_vision_input')
-                && wanyesea_ai_custom_provider_supports_vision_input($provider_id)
+        $model_data = class_exists('WanYesea_AI_Provider_Models')
+            ? WanYesea_AI_Provider_Models::get_model($provider_id, $model_id)
+            : null;
+        $model_data = is_array($model_data) ? $model_data : array('id' => $model_id);
+        $options    = wanyesea_ai_openai_compatible_chat_text_model_options(
+            wanyesea_ai_openai_compatible_model_supports_image_input($model_data, $provider_id),
+            $model_data
         );
 
         $metadata = new ModelMetadata(
@@ -331,40 +399,109 @@ function wanyesea_ai_create_custom_text_model_for_id($provider_id, $model_id) {
 }
 
 /**
- * OpenAI 兼容对话模型的 SupportedOption（可选图像输入，供 Alt 文本等视觉能力使用）。
+ * OpenAI 兼容对话模型的 SupportedOption。
+ *
+ * 采样参数、工具与结构化输出选项只根据 /models 元数据声明生成；没有元数据时
+ * 不添加相应选项，避免把厂商不支持的参数发给接口。
  *
  * @return list<SupportedOption>
  */
-function wanyesea_ai_openai_compatible_chat_text_model_options($include_image_input = false) {
+function wanyesea_ai_openai_compatible_chat_text_model_options($include_image_input = false, array $model_data = array()) {
     $input_modalities = array(array(ModalityEnum::text()));
     if ($include_image_input) {
         $input_modalities[] = array(ModalityEnum::text(), ModalityEnum::image());
         $input_modalities[] = array(ModalityEnum::image());
     }
 
-    return array(
+    $sampling = wanyesea_ai_model_string_list($model_data['supported_sampling_parameters'] ?? array());
+    $features = wanyesea_ai_model_string_list($model_data['supported_features'] ?? array());
+
+    $options = array(
         new SupportedOption(OptionEnum::systemInstruction()),
-        new SupportedOption(OptionEnum::candidateCount()),
-        new SupportedOption(OptionEnum::maxTokens()),
-        new SupportedOption(OptionEnum::temperature()),
-        new SupportedOption(OptionEnum::topP()),
-        new SupportedOption(OptionEnum::stopSequences()),
         new SupportedOption(OptionEnum::inputModalities(), $input_modalities),
         new SupportedOption(OptionEnum::outputModalities(), array(array(ModalityEnum::text()))),
-        // 内容分类 / 编辑建议等 as_json_response() 能力校验所需（OpenAI 兼容 chat/completions + response_format）。
-        new SupportedOption(OptionEnum::outputMimeType()),
-        new SupportedOption(OptionEnum::outputSchema()),
+        new SupportedOption(OptionEnum::customOptions()),
     );
+
+    $option_by_sampling_key = array(
+        'temperature'       => OptionEnum::temperature(),
+        'top_p'             => OptionEnum::topP(),
+        'top_k'             => OptionEnum::topK(),
+        'stop'              => OptionEnum::stopSequences(),
+        'presence_penalty'  => OptionEnum::presencePenalty(),
+        'frequency_penalty' => OptionEnum::frequencyPenalty(),
+    );
+    foreach ($option_by_sampling_key as $key => $option) {
+        if (in_array($key, $sampling, true)) {
+            $options[] = new SupportedOption($option);
+        }
+    }
+    if (!empty($model_data['max_output_length']) || in_array('max_tokens', $sampling, true)) {
+        $options[] = new SupportedOption(OptionEnum::maxTokens());
+    }
+    if (in_array('tools', $features, true)) {
+        $options[] = new SupportedOption(OptionEnum::functionDeclarations());
+    }
+    if (in_array('json_mode', $features, true) || in_array('json_schema', $features, true)) {
+        $options[] = new SupportedOption(OptionEnum::outputMimeType());
+        $options[] = new SupportedOption(OptionEnum::outputSchema());
+    }
+
+    return $options;
 }
 
 /**
- * 自定义 Connector 是否提供图像输入理解（Alt 文本 / 多模态对话）。
+ * 合并文本与图像能力，保证同一个模型 ID 只产生一份元数据。
+ *
+ * @param list<SupportedOption> $text_options
+ * @param list<SupportedOption> $image_options
+ * @return list<SupportedOption>
+ */
+function wanyesea_ai_merge_openai_compatible_text_image_options(array $text_options, array $image_options) {
+    $options = array();
+    foreach (array_merge($text_options, $image_options) as $option) {
+        if (!$option instanceof SupportedOption) {
+            continue;
+        }
+        $options[$option->getName()->value] = $option;
+    }
+
+    $options[OptionEnum::inputModalities()->value] = new SupportedOption(
+        OptionEnum::inputModalities(),
+        array(
+            array(ModalityEnum::text()),
+            array(ModalityEnum::text(), ModalityEnum::image()),
+            array(ModalityEnum::image()),
+        )
+    );
+    $options[OptionEnum::outputModalities()->value] = new SupportedOption(
+        OptionEnum::outputModalities(),
+        array(
+            array(ModalityEnum::text()),
+            array(ModalityEnum::image()),
+        )
+    );
+
+    return array_values($options);
+}
+
+/**
+ * 自定义 Connector 是否有任一模型声明支持图像输入。
  */
 function wanyesea_ai_custom_provider_supports_vision_input($provider_id) {
     $provider_id = sanitize_key((string) $provider_id);
-    $vision_ids  = apply_filters('wanyesea_ai_vision_capable_custom_provider_ids', array('sensenova'));
 
-    return in_array($provider_id, $vision_ids, true);
+    if ($provider_id === '' || !class_exists('WanYesea_AI_Provider_Models')) {
+        return false;
+    }
+
+    foreach (WanYesea_AI_Provider_Models::active_models($provider_id) as $model) {
+        if (wanyesea_ai_openai_compatible_model_supports_image_input($model, $provider_id)) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 /**
@@ -396,42 +533,220 @@ function wanyesea_ai_model_metadata_supports_image_input($metadata) {
 
 /**
  * Alt 文本等场景使用的视觉模型 ID（不触发 /models）。
+ *
+ * 只从模型库中查找声明了图像输入的已启用模型。
  */
 function wanyesea_ai_get_vision_model_hint_for_provider($provider_id) {
     $provider_id = sanitize_key((string) $provider_id);
 
-    if (!wanyesea_ai_custom_provider_supports_vision_input($provider_id)) {
+    if ($provider_id === '' || !class_exists('WanYesea_AI_Provider_Models')) {
         return '';
     }
-
-    if (class_exists('WanYesea_AI_Custom_Connectors')) {
-        $defs = WanYesea_AI_Custom_Connectors::definitions();
-        $def  = isset($defs[$provider_id]) && is_array($defs[$provider_id]) ? $defs[$provider_id] : array();
-        if (!empty($def['preferred_model_hint'])) {
-            return trim((string) $def['preferred_model_hint']);
+    foreach (WanYesea_AI_Provider_Models::active_models($provider_id) as $model) {
+        if (in_array('text', (array) ($model['capabilities'] ?? array()), true)
+            && wanyesea_ai_openai_compatible_model_supports_image_input($model, $provider_id)) {
+            return (string) $model['id'];
         }
     }
 
-    return $provider_id === 'sensenova' ? 'sensenova-6.7-flash-lite' : '';
+    return '';
 }
 
 /**
- * /models 条目是否支持文本输出（SenseNova 等返回 output_modalities）。
+ * /models 条目是否明确支持文本输出。
  *
  * @param array<string, mixed> $model_data
  */
-function wanyesea_ai_openai_compatible_model_supports_text_output($model_data) {
-    if (!is_array($model_data) || empty($model_data['output_modalities']) || !is_array($model_data['output_modalities'])) {
-        return true;
+function wanyesea_ai_openai_compatible_model_supports_text_output($model_data, $provider_id = '') {
+    if (!is_array($model_data)) {
+        return false;
     }
 
-    foreach ($model_data['output_modalities'] as $modality) {
-        if (strtolower((string) $modality) === 'text') {
+    if (!empty($model_data['output_modalities']) && is_array($model_data['output_modalities'])) {
+        foreach ($model_data['output_modalities'] as $modality) {
+            if (strtolower((string) $modality) === 'text') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    if (class_exists('WanYesea_AI_Provider_Models')) {
+        $permission = WanYesea_AI_Provider_Models::normalize_permission_map($model_data);
+        foreach (array('allow_chat', 'allow_completion', 'allow_character') as $key) {
+            if (!empty($permission[$key])) {
+                return true;
+            }
+        }
+        // Explicit permission metadata is authoritative even when it denies chat.
+        if ($permission !== array()) {
+            return false;
+        }
+    }
+
+    $model_id = '';
+    if (!empty($model_data['id'])) {
+        $model_id = (string) $model_data['id'];
+    } elseif (!empty($model_data['model'])) {
+        $model_id = (string) $model_data['model'];
+    }
+
+    if ($model_id !== '' && class_exists('WanYesea_AI_Provider_Models')) {
+        $capabilities = WanYesea_AI_Provider_Models::infer_capabilities_for_provider($provider_id, $model_id);
+        if (in_array('text', $capabilities, true) || in_array('vision', $capabilities, true)) {
             return true;
         }
     }
 
     return false;
+}
+
+/**
+ * 规范化模型元数据中的字符串列表。
+ *
+ * @param mixed $value
+ * @return list<string>
+ */
+function wanyesea_ai_model_string_list($value) {
+    if (is_string($value)) {
+        $value = preg_split('/[\s,]+/', $value);
+    }
+    if (!is_array($value)) {
+        return array();
+    }
+
+    $out = array();
+    foreach ($value as $item) {
+        if (is_string($item) || is_numeric($item)) {
+            $item = sanitize_key((string) $item);
+            if ($item !== '') {
+                $out[] = $item;
+            }
+        }
+    }
+
+    return array_values(array_unique($out));
+}
+
+/**
+ * 模型元数据是否声明某个能力特性。
+ *
+ * @param array<string, mixed> $model_data
+ */
+function wanyesea_ai_model_data_has_feature(array $model_data, $feature) {
+    return in_array(sanitize_key((string) $feature), wanyesea_ai_model_string_list($model_data['supported_features'] ?? array()), true);
+}
+
+/**
+ * 模型元数据是否明确允许指定采样参数。
+ *
+ * @param array<string, mixed> $model_data
+ */
+function wanyesea_ai_model_data_supports_sampling(array $model_data, $parameter) {
+    $parameters = wanyesea_ai_model_string_list($model_data['supported_sampling_parameters'] ?? array());
+
+    return in_array(sanitize_key((string) $parameter), $parameters, true);
+}
+
+/**
+ * 从模型库读取完整模型元数据。
+ *
+ * @return array<string, mixed>
+ */
+function wanyesea_ai_model_data_for_provider_model($provider_id, $model_id) {
+    if (class_exists('WanYesea_AI_Provider_Models')) {
+        $model = WanYesea_AI_Provider_Models::get_model($provider_id, $model_id);
+        if (is_array($model)) {
+            return $model;
+        }
+    }
+
+    return array('id' => (string) $model_id);
+}
+
+/**
+ * 模型是否明确声明支持工具调用。
+ */
+function wanyesea_ai_model_supports_tools($provider_id, $model_id) {
+    return wanyesea_ai_model_data_has_feature(
+        wanyesea_ai_model_data_for_provider_model($provider_id, $model_id),
+        'tools'
+    );
+}
+
+/**
+ * 模型是否明确声明支持 json_schema。
+ */
+function wanyesea_ai_model_supports_json_schema($provider_id, $model_id) {
+    return wanyesea_ai_model_data_has_feature(
+        wanyesea_ai_model_data_for_provider_model($provider_id, $model_id),
+        'json_schema'
+    );
+}
+
+/**
+ * 模型是否明确声明支持 json_mode。
+ */
+function wanyesea_ai_model_supports_json_mode($provider_id, $model_id) {
+    return wanyesea_ai_model_data_has_feature(
+        wanyesea_ai_model_data_for_provider_model($provider_id, $model_id),
+        'json_mode'
+    );
+}
+
+/**
+ * 按模型元数据裁剪请求参数。
+ *
+ * @param array<string, mixed> $params
+ * @return array<string, mixed>
+ */
+function wanyesea_ai_filter_text_params_by_model_metadata(array $params, $provider_id, $model_id, $config = null) {
+    $model_data = wanyesea_ai_model_data_for_provider_model($provider_id, $model_id);
+    $sampling   = wanyesea_ai_model_string_list($model_data['supported_sampling_parameters'] ?? array());
+
+    $parameter_keys = array(
+        'temperature'       => 'temperature',
+        'top_p'             => 'top_p',
+        'stop'              => 'stop',
+        'presence_penalty'  => 'presence_penalty',
+        'frequency_penalty' => 'frequency_penalty',
+        'logprobs'          => 'logprobs',
+        'top_logprobs'      => 'top_logprobs',
+    );
+    foreach ($parameter_keys as $key => $param) {
+        if (!in_array($key, $sampling, true)) {
+            unset($params[$param]);
+        }
+    }
+    if (empty($model_data['max_output_length']) && !in_array('max_tokens', $sampling, true)) {
+        unset($params['max_tokens']);
+    }
+    if (!in_array('n', $sampling, true) && empty($model_data['candidate_count'])) {
+        unset($params['n']);
+    }
+    if (!wanyesea_ai_model_data_has_feature($model_data, 'tools')) {
+        unset($params['tools']);
+    }
+
+    if (array_key_exists('response_format', $params)) {
+        if (wanyesea_ai_model_data_has_feature($model_data, 'json_schema')) {
+            // prepareResponseFormatParam() 已按 json_schema 构建。
+        } elseif (wanyesea_ai_model_data_has_feature($model_data, 'json_mode')) {
+            $params['response_format'] = array('type' => 'json_object');
+        } else {
+            unset($params['response_format']);
+        }
+    }
+
+    if (in_array('top_k', $sampling, true) && is_object($config) && method_exists($config, 'getTopK')) {
+        $top_k = $config->getTopK();
+        if ($top_k !== null) {
+            $params['top_k'] = $top_k;
+        }
+    }
+
+    return $params;
 }
 
 /**
@@ -443,15 +758,41 @@ function wanyesea_ai_openai_compatible_model_supports_text_output($model_data) {
  * @param array<string, mixed> $model_data /models 返回的单个模型条目。
  * @return bool
  */
-function wanyesea_ai_openai_compatible_model_supports_image_input($model_data) {
-    if (!is_array($model_data) || empty($model_data['input_modalities']) || !is_array($model_data['input_modalities'])) {
+function wanyesea_ai_openai_compatible_model_supports_image_input($model_data, $provider_id = '') {
+    if (!is_array($model_data)) {
         return false;
     }
 
-    foreach ($model_data['input_modalities'] as $modality) {
-        if (strtolower((string) $modality) === 'image') {
-            return true;
+    if (!empty($model_data['input_modalities']) && is_array($model_data['input_modalities'])) {
+        foreach ($model_data['input_modalities'] as $modality) {
+            if (strtolower((string) $modality) === 'image') {
+                return true;
+            }
         }
+
+        // Explicit input modalities without image mean no vision input.
+        return false;
+    }
+
+    if (in_array('vision', (array) ($model_data['capabilities'] ?? array()), true)) {
+        return true;
+    }
+
+    $model_id = '';
+    if (!empty($model_data['id'])) {
+        $model_id = (string) $model_data['id'];
+    } elseif (!empty($model_data['model'])) {
+        $model_id = (string) $model_data['model'];
+    }
+
+    if ($model_id !== ''
+        && class_exists('WanYesea_AI_Provider_Models')
+        && in_array(
+            'vision',
+            WanYesea_AI_Provider_Models::infer_capabilities_for_provider($provider_id, $model_id),
+            true
+        )) {
+        return true;
     }
 
     return false;
@@ -700,7 +1041,7 @@ function wanyesea_ai_resolve_text_request_options($model) {
 
     $minimum = (float) apply_filters(
         'wanyesea_ai_text_generation_timeout',
-        $provider_id === 'sensenova' ? 120.0 : 60.0,
+        60.0,
         $provider_id
     );
 
@@ -728,7 +1069,7 @@ function wanyesea_ai_default_text_request_options($provider_id = '') {
     $provider_id = sanitize_key((string) $provider_id);
     $minimum     = (float) apply_filters(
         'wanyesea_ai_text_generation_timeout',
-        $provider_id === 'sensenova' ? 120.0 : 60.0,
+        60.0,
         $provider_id
     );
 
@@ -785,6 +1126,35 @@ final class WanYesea_AI_OpenAi_Compatible_Model_Metadata_Directory extends Abstr
      * @return array<string, ModelMetadata>
      */
     protected function sendListModelsRequest(): array {
+        return $this->filter_enabled_metadata_map($this->sendListModelsRequestUnfiltered());
+    }
+
+    /**
+     * 勾选过滤：模型库里没有该厂商数据时是空操作。
+     *
+     * @param array<string, ModelMetadata> $map
+     * @return array<string, ModelMetadata>
+     */
+    private function filter_enabled_metadata_map(array $map) {
+        if (!class_exists('WanYesea_AI_Provider_Models') || !WanYesea_AI_Provider_Models::has_data($this->provider_id)) {
+            return $map;
+        }
+
+        $out = array();
+        foreach ($map as $id => $metadata) {
+            $model_id = $metadata instanceof ModelMetadata ? $metadata->getId() : (string) $id;
+            if (WanYesea_AI_Provider_Models::is_enabled($this->provider_id, $model_id)) {
+                $out[$id] = $metadata;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return array<string, ModelMetadata>
+     */
+    private function sendListModelsRequestUnfiltered(): array {
         if (!empty($GLOBALS['wanyesea_ai_text_ability_running'])
             && function_exists('wanyesea_ai_custom_provider_text_models_fallback_map')
             && function_exists('wanyesea_ai_get_connector_api_key_resolved')
@@ -872,6 +1242,26 @@ final class WanYesea_AI_OpenAi_Compatible_Model_Metadata_Directory extends Abstr
     }
 
     protected function parseResponseToModelMetadataList(Response $response): array {
+        $models = $this->parseResponseToModelMetadataListUnfiltered($response);
+        if (!class_exists('WanYesea_AI_Provider_Models') || !WanYesea_AI_Provider_Models::has_data($this->provider_id)) {
+            return $models;
+        }
+
+        $out = array();
+        foreach ($models as $metadata) {
+            if ($metadata instanceof ModelMetadata
+                && WanYesea_AI_Provider_Models::is_enabled($this->provider_id, $metadata->getId())) {
+                $out[] = $metadata;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return list<ModelMetadata>
+     */
+    private function parseResponseToModelMetadataListUnfiltered(Response $response): array {
         $response_data = $response->getData();
         $items         = wanyesea_ai_parse_openai_compatible_models_payload($response_data);
 
@@ -900,7 +1290,7 @@ final class WanYesea_AI_OpenAi_Compatible_Model_Metadata_Directory extends Abstr
             }
             if ($model_id === ''
                 || wanyesea_ai_should_skip_openai_compatible_model($model_id)
-                || !wanyesea_ai_openai_compatible_model_supports_text_output($model_data)) {
+                || !wanyesea_ai_openai_compatible_model_supports_text_output($model_data, $this->provider_id)) {
                 continue;
             }
             if ($endpoint_default === '' && !empty($model_data['default']) && filter_var($model_data['default'], FILTER_VALIDATE_BOOLEAN)) {
@@ -913,10 +1303,11 @@ final class WanYesea_AI_OpenAi_Compatible_Model_Metadata_Directory extends Abstr
              * 尚未定义，导致所有模型都被当作纯文本模型。
              */
             $options = wanyesea_ai_openai_compatible_chat_text_model_options(
-                wanyesea_ai_openai_compatible_model_supports_image_input($model_data)
+                wanyesea_ai_openai_compatible_model_supports_image_input($model_data, $this->provider_id),
+                $model_data
             );
 
-            $models[] = new ModelMetadata(
+            $models[$model_id] = new ModelMetadata(
                 $model_id,
                 isset($model_data['name']) ? (string) $model_data['name'] : $model_id,
                 $capabilities,
@@ -925,17 +1316,33 @@ final class WanYesea_AI_OpenAi_Compatible_Model_Metadata_Directory extends Abstr
         }
 
         if (function_exists('wanyesea_ai_build_openai_compatible_image_model_metadata')) {
-            $models = array_merge(
-                $models,
-                wanyesea_ai_build_openai_compatible_image_model_metadata($items, $this->provider_id)
-            );
+            foreach (wanyesea_ai_build_openai_compatible_image_model_metadata($items, $this->provider_id) as $image_metadata) {
+                if (!$image_metadata instanceof ModelMetadata) {
+                    continue;
+                }
+                $model_id = $image_metadata->getId();
+                if (isset($models[$model_id])) {
+                    $text_metadata = $models[$model_id];
+                    $models[$model_id] = new ModelMetadata(
+                        $model_id,
+                        $text_metadata->getName(),
+                        array(CapabilityEnum::textGeneration(), CapabilityEnum::chatHistory(), CapabilityEnum::imageGeneration()),
+                        wanyesea_ai_merge_openai_compatible_text_image_options(
+                            $text_metadata->getSupportedOptions(),
+                            $image_metadata->getSupportedOptions()
+                        )
+                    );
+                } else {
+                    $models[$model_id] = $image_metadata;
+                }
+            }
         }
 
         if ($models === array()) {
             throw ResponseException::fromMissingData($this->provider_id, 'data');
         }
 
-        return $models;
+        return array_values($models);
     }
 }
 
@@ -1080,45 +1487,17 @@ function wanyesea_ai_normalize_openai_compatible_structured_json_response(Respon
 }
 
 /**
- * 是否对该厂商/模型使用 json_object 而非 json_schema（避免 SenseNova guided_grammar / tokenizer 报错）。
- */
-function wanyesea_ai_provider_prefers_json_object_response_format($provider_id, $model_id = '') {
-    $provider_id = sanitize_key((string) $provider_id);
-    $model_id    = strtolower(trim((string) $model_id));
-
-    if ($provider_id === 'sensenova') {
-        return true;
-    }
-
-    if ($model_id !== ''
-        && (strpos($model_id, 'sensenova') !== false || strpos($model_id, 'qwen') !== false)) {
-        return true;
-    }
-
-    return (bool) apply_filters('wanyesea_ai_provider_prefers_json_object_response_format', false, $provider_id, $model_id);
-}
-
-/**
- * 将 ModelConfig 中的 outputSchema 转为 SenseNova / OpenAI 结构化输出所需的 response_format。
- * WordPress AI Client 传入的是裸 JSON Schema（无 name）；商汤等平台要求 json_schema.name。
- * SenseNova（Qwen 系）不支持 json_schema 的 guided_grammar，须回退 json_object。
+ * 将 ModelConfig 中的 outputSchema 转为 OpenAI 兼容的 response_format。
+ * WordPress AI Client 传入的是裸 JSON Schema（无 name）。
  *
  * @param array<string, mixed>|null $output_schema
  * @param string                    $fallback_name
- * @param string                    $provider_id
- * @param string                    $model_id
  * @return array<string, mixed>
  */
 function wanyesea_ai_prepare_openai_compatible_response_format(
     ?array $output_schema,
-    $fallback_name = 'structured_output',
-    $provider_id = '',
-    $model_id = ''
+    $fallback_name = 'structured_output'
 ) {
-    if (wanyesea_ai_provider_prefers_json_object_response_format($provider_id, $model_id)) {
-        return array('type' => 'json_object');
-    }
-
     if (!is_array($output_schema) || $output_schema === array()) {
         return array('type' => 'json_object');
     }
@@ -1206,22 +1585,11 @@ final class WanYesea_AI_OpenAi_Compatible_Text_Generation_Model extends Abstract
     }
 
     /**
-     * SenseNova：json_object；其它厂商：json_schema + name（核心 SDK 仅传入裸 schema）。
-     *
      * @param array<string, mixed>|null $outputSchema
      * @return array<string, mixed>
      */
     protected function prepareResponseFormatParam(?array $outputSchema): array {
-        $provider_id = is_string($this->provider_class) && method_exists($this->provider_class, 'providerId')
-            ? sanitize_key((string) call_user_func(array($this->provider_class, 'providerId')))
-            : '';
-
-        return wanyesea_ai_prepare_openai_compatible_response_format(
-            $outputSchema,
-            'structured_output',
-            $provider_id,
-            $this->metadata()->getId()
-        );
+        return wanyesea_ai_prepare_openai_compatible_response_format($outputSchema, 'structured_output');
     }
 
     /**
@@ -1245,9 +1613,12 @@ final class WanYesea_AI_OpenAi_Compatible_Text_Generation_Model extends Abstract
         $provider_id = is_string($this->provider_class) && method_exists($this->provider_class, 'providerId')
             ? sanitize_key((string) call_user_func(array($this->provider_class, 'providerId')))
             : '';
-        if (wanyesea_ai_provider_prefers_json_object_response_format($provider_id, $this->metadata()->getId())) {
-            unset($params['response_format']);
-        }
+        $params = wanyesea_ai_filter_text_params_by_model_metadata(
+            $params,
+            $provider_id,
+            $this->metadata()->getId(),
+            $this->getConfig()
+        );
 
         if (!wanyesea_ai_is_nvidia_nim_entity_extraction_model($this->metadata()->getId())) {
             return $params;
@@ -1335,7 +1706,7 @@ function wanyesea_ai_inject_custom_provider_auth() {
 add_action('init', 'wanyesea_ai_inject_custom_provider_auth', 21);
 
 /**
- * 带请求内缓存的文本模型优先列表；/models 不可用时回退到配置中的 preferred_model_hint。
+ * 带请求内缓存的文本模型优先列表。
  *
  * @return list<array{0: string, 1: string}>
  */
@@ -1361,17 +1732,6 @@ function wanyesea_ai_get_custom_provider_text_model_preferences_cached($provider
     }
 
     $pairs = wanyesea_ai_get_custom_provider_text_model_preferences($provider_id);
-
-    if ($pairs === array() && function_exists('wanyesea_ai_get_custom_connector_api_key_resolved')
-        && wanyesea_ai_get_custom_connector_api_key_resolved($provider_id) !== ''
-        && class_exists('WanYesea_AI_Custom_Connectors')) {
-        $defs = WanYesea_AI_Custom_Connectors::definitions();
-        $def  = isset($defs[$provider_id]) && is_array($defs[$provider_id]) ? $defs[$provider_id] : array();
-        $hint = !empty($def['preferred_model_hint']) ? trim((string) $def['preferred_model_hint']) : '';
-        if ($hint !== '' && !wanyesea_ai_is_nvidia_nim_entity_extraction_model($hint)) {
-            $pairs = array(array($provider_id, $hint));
-        }
-    }
 
     $cache[$provider_id] = $pairs;
 

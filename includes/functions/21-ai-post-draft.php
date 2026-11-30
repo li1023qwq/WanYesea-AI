@@ -174,6 +174,13 @@ function wanyesea_ai_post_draft_provider_model_hint($provider_id) {
         return '';
     }
 
+    if (class_exists('WanYesea_AI_Provider_Models')
+        && WanYesea_AI_Provider_Models::has_data($provider_id)) {
+        $active = WanYesea_AI_Provider_Models::active_ids($provider_id, 'text');
+
+        return $active !== array() ? (string) $active[0] : '';
+    }
+
     if (class_exists('WanYesea_AI_Custom_Connectors')) {
         $defs = WanYesea_AI_Custom_Connectors::definitions();
         if (isset($defs[$provider_id]['preferred_model_hint'])) {
@@ -192,16 +199,84 @@ function wanyesea_ai_post_draft_provider_model_hint($provider_id) {
 }
 
 /**
+ * 将 Router 的错误映射回草稿 / 评论模块原有的错误风格。
+ *
+ * @param WP_Error $error
+ * @return WP_Error
+ */
+function wanyesea_ai_post_draft_map_router_error($error) {
+    if (!is_wp_error($error)) {
+        return new WP_Error('wya_no_model', '未找到可用的文本模型。');
+    }
+
+    $code = (string) $error->get_error_code();
+    $map  = array(
+        'wanyesea_ai_provider_not_found'   => 'wya_invalid_provider',
+        'wanyesea_ai_provider_unavailable' => 'wya_no_key',
+        'wanyesea_ai_model_not_routable'   => 'wya_no_model_id',
+        'wanyesea_ai_no_route'             => 'wya_no_model',
+    );
+
+    return new WP_Error(
+        isset($map[$code]) ? $map[$code] : 'wya_no_model',
+        (string) $error->get_error_message(),
+        $error->get_error_data()
+    );
+}
+
+/**
+ * 仅为没有 HTTP 状态的模型解析错误补 503，保留 Router 已给出的 404 等状态。
+ *
+ * @param WP_Error $error
+ * @return WP_Error
+ */
+function wanyesea_ai_post_draft_apply_model_error_status($error) {
+    if (!is_wp_error($error)) {
+        return $error;
+    }
+
+    $data = $error->get_error_data();
+    if (is_array($data) && isset($data['status'])) {
+        return $error;
+    }
+
+    $error->add_data(
+        is_array($data)
+            ? array_merge($data, array('status' => 503))
+            : array('status' => 503)
+    );
+
+    return $error;
+}
+
+/**
  * 解析首个可用文本模型（已配置 Key；不强制 Registry「已校验」）。
  *
+ * 自动选模统一走 Router，让「供应商 → 路由」页的 source 覆盖真正生效。
+ * 显式选择仍由调用方传入 provider/model，不能被 source 覆盖改投。
+ *
+ * @param string $source 路由来源：draft|comment
  * @return array{0: string, 1: string}|null
  */
-function wanyesea_ai_post_draft_resolve_text_model() {
+function wanyesea_ai_post_draft_resolve_text_model($source = 'draft') {
     if (!function_exists('wanyesea_ai_text_capable_provider_ids')) {
         return null;
     }
 
     wanyesea_ai_post_draft_ensure_auth();
+
+    if (class_exists('WanYesea_AI_Router')) {
+        $route = WanYesea_AI_Router::resolve('text', array(
+            'source' => sanitize_key((string) $source),
+        ));
+        if (is_array($route)
+            && !empty($route['provider_id'])
+            && !empty($route['model_id'])) {
+            return array((string) $route['provider_id'], (string) $route['model_id']);
+        }
+
+        return null;
+    }
 
     $hint_fallback = null;
 
@@ -213,6 +288,12 @@ function wanyesea_ai_post_draft_resolve_text_model() {
 
         if (function_exists('wanyesea_ai_get_connector_api_key_resolved')
             && wanyesea_ai_get_connector_api_key_resolved($provider_id) === '') {
+            continue;
+        }
+
+        if (class_exists('WanYesea_AI_Provider_Models')
+            && WanYesea_AI_Provider_Models::has_data($provider_id)
+            && WanYesea_AI_Provider_Models::active_ids($provider_id, 'text') === array()) {
             continue;
         }
 
@@ -515,13 +596,11 @@ function wanyesea_ai_post_draft_generate_text($provider_id, $model_id, $prompt) 
         );
         $builder = wp_ai_client_prompt($prompt)->using_provider($provider_id);
 
-        if (function_exists('wanyesea_ai_create_relay_openai_text_model_for_id')) {
-            $explicit = wanyesea_ai_create_relay_openai_text_model_for_id($model_id);
-            if ($explicit !== null) {
-                $builder = $builder->usingModel($explicit);
-            } else {
-                $builder = $builder->using_model_preference(array($provider_id, $model_id));
-            }
+        $explicit = function_exists('wanyesea_ai_create_explicit_text_model_for_id')
+            ? wanyesea_ai_create_explicit_text_model_for_id($provider_id, $model_id)
+            : null;
+        if ($explicit !== null) {
+            $builder = $builder->usingModel($explicit);
         } else {
             $builder = $builder->using_model_preference(array($provider_id, $model_id));
         }
@@ -1122,8 +1201,12 @@ function wanyesea_ai_post_draft_apply_zibll_meta($post_id, array $payload) {
     if (!is_array($zib_meta)) {
         $zib_meta = array();
     }
-    $zib_meta['subtitle'] = $subtitle;
-    update_post_meta($post_id, 'zib_other_data', $zib_meta);
+    if (function_exists('zib_update_option_meta')) {
+        zib_update_option_meta('post_meta', 'subtitle', $subtitle, $post_id);
+    } else {
+        $zib_meta['subtitle'] = $subtitle;
+        update_post_meta($post_id, 'zib_other_data', $zib_meta);
+    }
 }
 
 /**
@@ -1203,7 +1286,7 @@ function wanyesea_ai_process_post_draft_job($post_id) {
     $keywords    = (string) get_post_meta($post_id, WANYESEA_AI_POST_DRAFT_META_KEYWORDS, true);
     $model_pair  = wanyesea_ai_post_draft_get_bound_model($post_id);
     if ($model_pair === null) {
-        $model_pair = wanyesea_ai_post_draft_resolve_text_model();
+        $model_pair = wanyesea_ai_post_draft_resolve_text_model('draft');
     }
 
     if ($model_pair === null) {
@@ -1375,6 +1458,12 @@ function wanyesea_ai_post_draft_list_configured_providers() {
             continue;
         }
 
+        if (class_exists('WanYesea_AI_Provider_Models')
+            && WanYesea_AI_Provider_Models::has_data($provider_id)
+            && WanYesea_AI_Provider_Models::active_ids($provider_id, 'text') === array()) {
+            continue;
+        }
+
         $meta  = isset($meta_all[$provider_id]) ? $meta_all[$provider_id] : array();
         $label = isset($meta['label']) ? (string) $meta['label'] : ucfirst($provider_id);
 
@@ -1393,14 +1482,14 @@ function wanyesea_ai_post_draft_list_configured_providers() {
  *
  * @return array{0: string, 1: string}|\WP_Error
  */
-function wanyesea_ai_post_draft_resolve_user_model_pair($provider_id, $model_id) {
+function wanyesea_ai_post_draft_resolve_user_model_pair($provider_id, $model_id, $source = 'draft') {
     $provider_id = sanitize_key((string) $provider_id);
     $model_id    = function_exists('wanyesea_ai_normalize_model_id')
         ? wanyesea_ai_normalize_model_id($model_id)
         : trim(wp_unslash((string) $model_id));
 
     if ($provider_id === '' && $model_id === '') {
-        $auto = wanyesea_ai_post_draft_resolve_text_model();
+        $auto = wanyesea_ai_post_draft_resolve_text_model($source);
         if ($auto === null) {
             return new WP_Error(
                 'wya_no_model',
@@ -1428,6 +1517,21 @@ function wanyesea_ai_post_draft_resolve_user_model_pair($provider_id, $model_id)
         return new WP_Error('wya_no_key', '该服务商未配置 API Key');
     }
 
+    /*
+     * 显式选择也交给 Router 校验模型池。Router 只校验这对 provider/model，
+     * 即使存在 source 覆盖也不会改投到别的上游。
+     */
+    if (class_exists('WanYesea_AI_Router')) {
+        $route = WanYesea_AI_Router::resolve('text', array(
+            'source'        => sanitize_key((string) $source),
+            'provider_hint' => $provider_id,
+            'model_hint'    => $model_id,
+        ));
+        if (is_wp_error($route)) {
+            return wanyesea_ai_post_draft_map_router_error($route);
+        }
+    }
+
     return array($provider_id, $model_id);
 }
 
@@ -1436,7 +1540,7 @@ function wanyesea_ai_post_draft_resolve_user_model_pair($provider_id, $model_id)
  */
 function wanyesea_ai_rest_list_post_draft_providers() {
     $providers = wanyesea_ai_post_draft_list_configured_providers();
-    $default   = wanyesea_ai_post_draft_resolve_text_model();
+    $default   = wanyesea_ai_post_draft_resolve_text_model('draft');
 
     return rest_ensure_response(
         array(
@@ -1558,11 +1662,11 @@ function wanyesea_ai_rest_create_post_draft(WP_REST_Request $request) {
 
     $model_pair = wanyesea_ai_post_draft_resolve_user_model_pair(
         (string) $request->get_param('provider_id'),
-        (string) $request->get_param('model_id')
+        (string) $request->get_param('model_id'),
+        'draft'
     );
     if (is_wp_error($model_pair)) {
-        $model_pair->add_data(array('status' => 503));
-        return $model_pair;
+        return wanyesea_ai_post_draft_apply_model_error_status($model_pair);
     }
 
     $prompt   = sanitize_textarea_field((string) $request->get_param('prompt'));
@@ -2015,7 +2119,7 @@ function wanyesea_ai_post_draft_enqueue_assets($hook_suffix) {
     );
 
     $configured_providers = wanyesea_ai_post_draft_list_configured_providers();
-    $default_pair         = wanyesea_ai_post_draft_resolve_text_model();
+    $default_pair         = wanyesea_ai_post_draft_resolve_text_model('draft');
 
     wp_localize_script(
         'wanyesea-ai-post-draft',
@@ -2214,10 +2318,15 @@ function wanyesea_ai_post_draft_enqueue_frontend_notice_assets() {
 
     $ver = WanYesea_AI_Config::get_asset_version();
 
+    // 降级基线先于自有样式：主题不提供设计系统时由它兜住子比工具类
+    //（.muted-3-color / .em09 / .c-blue / .posts-copyright …）。
+    // 主题是子比时它一行都不生效。
+    $style_deps = function_exists('wanyesea_ai_enqueue_base') ? wanyesea_ai_enqueue_base() : array();
+
     wp_enqueue_style(
         'wanyesea-ai-post-notice',
         WANYESEA_AI_URL . '/assets/wanyesea-ai-post-notice.css',
-        array(),
+        $style_deps,
         $ver
     );
 

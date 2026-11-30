@@ -2,8 +2,8 @@
 /**
  * Plugin Name: 晚夜深秋·AI插件
  * Plugin URI: https://github.com/li1023qwq/WanYesea-AI
- * Description: WordPress 7.0 AI 连接与 API 中转：在本插件配置 API Key 并同步至 Connectors，支持 One API / New API 等网关出站。后台采用 WanYesea UI 卡片式布局。
- * Version: 1.5.0
+ * Description: WordPress AI 出站网关：统一上游供应商（官方 / 自定义 / One API / New API 中转）、统一路由，以及草稿与评论回复。
+ * Version: 1.6
  * Requires at least: 7.0
  * Requires PHP: 7.4
  * Author: 晚夜深秋
@@ -40,7 +40,7 @@ if (!defined('WANYESEA_AI_PATH')) {
     define('WANYESEA_AI_PATH', plugin_dir_path(__FILE__));
 }
 if (!defined('WANYESEA_AI_VERSION')) {
-    define('WANYESEA_AI_VERSION', '1.5.0');
+    define('WANYESEA_AI_VERSION', '1.6');
 }
 
 if (!defined('WanYesea_AI_url')) {
@@ -229,6 +229,12 @@ add_action('plugins_loaded', 'wanyesea_ai_load_textdomain', 0);
 
 require_once WANYESEA_AI_PATH . 'includes/functions.php';
 require_once WANYESEA_AI_PATH . 'includes/admin.php';
+
+/*
+ * 激活时建入站网关的密钥 / 日志表（dbDelta 幂等）。
+ * 覆盖升级场景由 WanYesea_AI_Gateway_Store::maybe_upgrade() 兜底。
+ */
+register_activation_hook(WANYESEA_AI_FILE, array('WanYesea_AI_Gateway_Store', 'install'));
 
 /*
  * 停用插件时清掉自动备份的定时任务，避免留下无主的 cron 事件。

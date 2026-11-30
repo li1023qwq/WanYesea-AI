@@ -70,12 +70,12 @@ final class WanYesea_AI_Custom_Connectors {
             ),
             'sensenova' => array(
                 'name'                  => 'SenseNova',
-                'description'           => '商汤 SenseNova API（OpenAI 兼容，https://token.sensenova.cn/v1）。文本：sensenova-6.7-flash-lite、deepseek-v4-flash；图像：sensenova-u1-fast（POST /v1/images/generations 信息图）。默认走官方端点，可按需启用中转。',
+                'description'           => '商汤 SenseNova API（OpenAI 兼容，https://token.sensenova.cn/v1）。文本：sensenova-6.8-flash-lite、deepseek-v4-flash、kimi-k3 等；图像：sensenova-u1.5-lite（POST /v1/images/generations 信息图）。默认走官方端点，可按需启用中转。**实际可用模型以「厂商设置 → 模型」里获取到的列表为准** —— 这里的默认值只是首次配置时的初始值，厂商下线某个模型后请在那里重新获取。',
                 'logo'                  => 'assets/images/sensenova.svg',
                 'credentials_url'       => 'https://platform.sensenova.cn/docs',
                 'official_base_url'     => 'https://token.sensenova.cn/v1',
-                'preferred_model_hint'  => 'sensenova-6.7-flash-lite',
-                'preferred_image_model_hint' => 'sensenova-u1-fast',
+                'preferred_model_hint'  => 'sensenova-6.8-flash-lite',
+                'preferred_image_model_hint' => 'sensenova-u1.5-lite',
                 'type'                  => 'ai_provider',
             ),
         );
@@ -204,7 +204,7 @@ final class WanYesea_AI_Custom_Connectors {
             );
         }
 
-        add_action('wanyesea_ai_options_saved', array(__CLASS__, 'on_csf_saved'), 10, 1);
+        add_action('wanyesea_ai_options_saved', array(__CLASS__, 'on_options_saved'), 10, 1);
     }
 
     /**
@@ -274,7 +274,7 @@ final class WanYesea_AI_Custom_Connectors {
      * @param array<string, mixed> $data
      * @return array<string, mixed>
      */
-    public static function filter_csf_save($data, $instance) {
+    public static function filter_saved_options($data, $instance) {
         unset($instance);
         $old = get_option(wanyesea_ai_option_name(), array());
         if (!is_array($old)) {
@@ -305,9 +305,19 @@ final class WanYesea_AI_Custom_Connectors {
     }
 
     /**
+     * @deprecated 使用 filter_saved_options()。
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public static function filter_csf_save($data, $instance) {
+        return self::filter_saved_options($data, $instance);
+    }
+
+    /**
      * @param array<string, mixed> $data
      */
-    public static function on_csf_saved($data) {
+    public static function on_options_saved($data) {
         if (!is_array($data)) {
             return;
         }
@@ -320,6 +330,15 @@ final class WanYesea_AI_Custom_Connectors {
             $key = isset($data[$field]) ? trim((string) $data[$field]) : '';
             update_option($wp_option, $key, false);
         }
+    }
+
+    /**
+     * @deprecated 使用 on_options_saved()。
+     *
+     * @param array<string, mixed> $data
+     */
+    public static function on_csf_saved($data) {
+        self::on_options_saved($data);
     }
 }
 

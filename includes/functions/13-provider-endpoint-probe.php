@@ -22,7 +22,11 @@ function wanyesea_ai_get_provider_effective_endpoint($provider_id, array $overri
         return wanyesea_ai_get_gateway_effective_endpoint($provider_id);
     }
 
-    $urls        = WanYesea_AI_Relay::official_base_urls();
+    // 自定义 Connector 也必须参与端点解析，否则注册表拿不到 base_url，
+    // 已配置密钥的 SenseNova / DeepSeek 等会被误判为未就绪。
+    $urls        = method_exists('WanYesea_AI_Relay', 'all_official_base_urls')
+        ? WanYesea_AI_Relay::all_official_base_urls()
+        : WanYesea_AI_Relay::official_base_urls();
     $official    = isset($urls[$provider_id]) ? rtrim((string) $urls[$provider_id], '/') : '';
 
     $relay_enabled = array_key_exists('relay_enabled', $overrides)
@@ -37,8 +41,8 @@ function wanyesea_ai_get_provider_effective_endpoint($provider_id, array $overri
     }
 
     if ($relay_enabled && $relay_base !== '') {
-        $raw = esc_url_raw($relay_base);
-        if ($raw !== '' && wp_http_validate_url($raw)) {
+        $raw = WanYesea_AI_Relay::normalize_relay_base_url($relay_base);
+        if ($raw !== '') {
             return array(
                 'url'  => rtrim($raw, '/'),
                 'mode' => 'relay',
@@ -148,7 +152,7 @@ function wanyesea_ai_probe_build_models_http_request($provider_id, $base_url, $a
  * 从 /models JSON 解析并分类模型 ID。
  *
  * @param array<string, mixed> $body
- * @return array{text: list<string>, image: list<string>, other: list<string>, total: int}
+ * @return array{text: list<string>, image: list<string>, other: list<string>, total: int, details: list<array<string, mixed>>}
  */
 function wanyesea_ai_probe_classify_models_from_payload($body, $provider_id = '') {
     $provider_id = sanitize_key((string) $provider_id);
@@ -156,9 +160,11 @@ function wanyesea_ai_probe_classify_models_from_payload($body, $provider_id = ''
         ? wanyesea_ai_parse_openai_compatible_models_payload($body)
         : array();
 
-    $text   = array();
-    $image  = array();
-    $other  = array();
+    $text    = array();
+    $image   = array();
+    $other   = array();
+    $details = array();
+    $seen    = array();
 
     foreach ($items as $model_data) {
         if (!is_array($model_data)) {
@@ -175,15 +181,43 @@ function wanyesea_ai_probe_classify_models_from_payload($body, $provider_id = ''
         if ($model_id === '') {
             continue;
         }
-        if (function_exists('wanyesea_ai_should_skip_openai_compatible_model')
-            && wanyesea_ai_should_skip_openai_compatible_model($model_id)) {
-            continue;
+
+        $detail = $model_data;
+        $detail['id'] = $model_id;
+
+        $capabilities = array('unknown');
+        $source       = 'unknown';
+        if (class_exists('WanYesea_AI_Provider_Models')) {
+            list($capabilities, $source) = WanYesea_AI_Provider_Models::resolve_capabilities($model_data, $provider_id);
+        } else {
+            $supports_text = function_exists('wanyesea_ai_openai_compatible_model_supports_text_output')
+                && wanyesea_ai_openai_compatible_model_supports_text_output($model_data, $provider_id);
+            $supports_image = function_exists('wanyesea_ai_openai_compatible_model_supports_image_output')
+                && wanyesea_ai_openai_compatible_model_supports_image_output($model_data);
+            if ($supports_text) {
+                $capabilities = array('text');
+                $source       = 'metadata';
+            }
+            if ($supports_image) {
+                $capabilities = array_values(array_unique(array_merge($capabilities, array('image'))));
+                $source       = 'metadata';
+            }
         }
 
-        $supports_text  = !function_exists('wanyesea_ai_openai_compatible_model_supports_text_output')
-            || wanyesea_ai_openai_compatible_model_supports_text_output($model_data);
-        $supports_image = function_exists('wanyesea_ai_openai_compatible_model_supports_image_output')
-            && wanyesea_ai_openai_compatible_model_supports_image_output($model_data);
+        $detail['capabilities']        = $capabilities;
+        $detail['capabilities_source'] = $source;
+
+        /*
+         * text 桶表示「可以按聊天/文本生成调用」：文本与视觉模型都进，
+         * 图像生成模型同时进 image 和 text（提示词本身仍是文本输入）。
+         * embedding / rerank / audio 等明确非文本能力只进 other。
+         */
+        $supports_text  = in_array('text', $capabilities, true) || in_array('vision', $capabilities, true);
+        $supports_image = in_array('image', $capabilities, true);
+        $is_other       = !$supports_text && !$supports_image
+            || in_array('embedding', $capabilities, true)
+            || in_array('rerank', $capabilities, true)
+            || in_array('audio', $capabilities, true);
 
         if ($supports_text) {
             $text[] = $model_id;
@@ -191,9 +225,58 @@ function wanyesea_ai_probe_classify_models_from_payload($body, $provider_id = ''
         if ($supports_image) {
             $image[] = $model_id;
         }
-        if (!$supports_text && !$supports_image) {
+        if ($is_other) {
             $other[] = $model_id;
         }
+
+        if (isset($seen[$model_id])) {
+            $index = $seen[$model_id];
+            foreach (array('input_modalities', 'output_modalities', 'supported_features', 'supported_sampling_parameters') as $key) {
+                $left  = isset($details[$index][$key]) && is_array($details[$index][$key]) ? $details[$index][$key] : array();
+                $right = isset($detail[$key]) && is_array($detail[$key]) ? $detail[$key] : array();
+                $details[$index][$key] = array_values(array_unique(array_merge($left, $right)));
+            }
+            if (isset($detail['permission']) && is_array($detail['permission'])) {
+                $details[$index]['permission'] = array_merge(
+                    isset($details[$index]['permission']) && is_array($details[$index]['permission'])
+                        ? $details[$index]['permission']
+                        : array(),
+                    $detail['permission']
+                );
+            }
+            $left_caps = isset($details[$index]['capabilities']) && is_array($details[$index]['capabilities'])
+                ? $details[$index]['capabilities']
+                : array();
+            $merged_caps = array_values(array_unique(array_merge($left_caps, $capabilities)));
+            $details[$index]['capabilities'] = $merged_caps;
+
+            $source_rank = array('unknown' => 0, 'legacy' => 1, 'inferred' => 2, 'metadata' => 3, 'manual' => 4);
+            $old_source  = (string) ($details[$index]['capabilities_source'] ?? 'unknown');
+            if (($source_rank[$source] ?? 0) > ($source_rank[$old_source] ?? 0)) {
+                $details[$index]['capabilities_source'] = $source;
+            }
+
+            // A later duplicate may add text/vision or image support; keep buckets consistent.
+            $merged_text  = in_array('text', $merged_caps, true) || in_array('vision', $merged_caps, true);
+            $merged_image = in_array('image', $merged_caps, true);
+            $merged_other = !$merged_text && !$merged_image
+                || in_array('embedding', $merged_caps, true)
+                || in_array('rerank', $merged_caps, true)
+                || in_array('audio', $merged_caps, true);
+            if ($merged_text && !in_array($model_id, $text, true)) {
+                $text[] = $model_id;
+            }
+            if ($merged_image && !in_array($model_id, $image, true)) {
+                $image[] = $model_id;
+            }
+            if ($merged_other && !in_array($model_id, $other, true)) {
+                $other[] = $model_id;
+            }
+            continue;
+        }
+
+        $seen[$model_id] = count($details);
+        $details[]       = $detail;
     }
 
     $text  = array_values(array_unique($text));
@@ -201,10 +284,11 @@ function wanyesea_ai_probe_classify_models_from_payload($body, $provider_id = ''
     $other = array_values(array_unique($other));
 
     return array(
-        'text'  => $text,
-        'image' => $image,
-        'other' => $other,
-        'total' => count($text) + count($image) + count($other),
+        'text'    => $text,
+        'image'   => $image,
+        'other'   => $other,
+        'total'   => count($details),
+        'details' => $details,
     );
 }
 
@@ -231,10 +315,11 @@ function wanyesea_ai_probe_provider_http($provider_id, array $overrides = array(
         'latency_ms'    => 0,
         'message'       => '',
         'models'        => array(
-            'text'  => array(),
-            'image' => array(),
-            'other' => array(),
-            'total' => 0,
+            'text'    => array(),
+            'image'   => array(),
+            'other'   => array(),
+            'total'   => 0,
+            'details' => array(),
         ),
         'source'        => 'http',
     );
@@ -351,10 +436,11 @@ function wanyesea_ai_probe_provider_via_registry($provider_id) {
         'latency_ms'    => 0,
         'message'       => '',
         'models'        => array(
-            'text'  => array(),
-            'image' => array(),
-            'other' => array(),
-            'total' => 0,
+            'text'    => array(),
+            'image'   => array(),
+            'other'   => array(),
+            'total'   => 0,
+            'details' => array(),
         ),
         'source'        => 'registry',
     );
@@ -373,12 +459,16 @@ function wanyesea_ai_probe_provider_via_registry($provider_id) {
 
     $text_ids  = array();
     $image_ids = array();
+    $details   = array();
+    $seen      = array();
+    $metadata_by_id = array();
 
     try {
         $text_req = new ModelRequirements(array(CapabilityEnum::textGeneration()), array());
         foreach ($registry->findProviderModelsMetadataForSupport($provider_id, $text_req) as $metadata) {
             if ($metadata instanceof ModelMetadata) {
                 $text_ids[] = $metadata->getId();
+                $metadata_by_id[$metadata->getId()] = $metadata;
             }
         }
     } catch (Throwable $e) {
@@ -390,6 +480,7 @@ function wanyesea_ai_probe_provider_via_registry($provider_id) {
         foreach ($registry->findProviderModelsMetadataForSupport($provider_id, $image_req) as $metadata) {
             if ($metadata instanceof ModelMetadata) {
                 $image_ids[] = $metadata->getId();
+                $metadata_by_id[$metadata->getId()] = $metadata;
             }
         }
     } catch (Throwable $e) {
@@ -398,14 +489,53 @@ function wanyesea_ai_probe_provider_via_registry($provider_id) {
 
     $text_ids  = array_values(array_unique($text_ids));
     $image_ids = array_values(array_unique($image_ids));
-    $total     = count(array_unique(array_merge($text_ids, $image_ids)));
+    $all_ids   = array_values(array_unique(array_merge($text_ids, $image_ids)));
+
+    foreach ($all_ids as $model_id) {
+        if (!isset($metadata_by_id[$model_id])) {
+            continue;
+        }
+        $metadata = $metadata_by_id[$model_id];
+
+        $input  = array();
+        $output = array();
+        foreach ($metadata->getSupportedOptions() as $option) {
+            if ($option->getName()->isInputModalities()) {
+                foreach ((array) $option->getSupportedValues() as $combination) {
+                    foreach ((array) $combination as $modality) {
+                        if ($modality instanceof \WordPress\AiClient\Messages\Enums\ModalityEnum) {
+                            $input[] = $modality->value;
+                        }
+                    }
+                }
+            } elseif ($option->getName()->isOutputModalities()) {
+                foreach ((array) $option->getSupportedValues() as $combination) {
+                    foreach ((array) $combination as $modality) {
+                        if ($modality instanceof \WordPress\AiClient\Messages\Enums\ModalityEnum) {
+                            $output[] = $modality->value;
+                        }
+                    }
+                }
+            }
+        }
+
+        $details[] = array(
+            'id'                 => $metadata->getId(),
+            'name'               => $metadata->getName(),
+            'input_modalities'   => array_values(array_unique($input)),
+            'output_modalities'  => array_values(array_unique($output)),
+        );
+    }
+
+    $total = count($all_ids);
 
     $result['latency_ms'] = (int) round((microtime(true) - $started) * 1000);
     $result['models']     = array(
-        'text'  => $text_ids,
-        'image' => $image_ids,
-        'other' => array(),
-        'total' => $total,
+        'text'    => $text_ids,
+        'image'   => $image_ids,
+        'other'   => array(),
+        'total'   => $total,
+        'details' => $details,
     );
     $result['reachable']  = $total > 0;
 

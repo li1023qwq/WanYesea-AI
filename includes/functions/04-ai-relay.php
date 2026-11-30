@@ -80,6 +80,9 @@ final class WanYesea_AI_Relay {
             return '';
         }
         $scheme = strtolower((string) ($parts['scheme'] ?? 'https'));
+        if (!in_array($scheme, array('http', 'https'), true)) {
+            return '';
+        }
         $base   = $scheme . '://' . strtolower((string) $parts['host']);
         if (!empty($parts['port'])) {
             $base .= ':' . (int) $parts['port'];
@@ -90,7 +93,10 @@ final class WanYesea_AI_Relay {
             $base .= rtrim($path, '/');
         }
         $raw = esc_url_raw($base);
-        return ($raw !== '' && wp_http_validate_url($raw)) ? rtrim($raw, '/') : '';
+
+        // 管理员显式配置的中转根地址允许 localhost / 私网 / 自定义端口。
+        // 这里只做格式校验；实际请求仍由 WP HTTP API 与 allow_relay_hosts 控制。
+        return $raw !== '' ? rtrim($raw, '/') : '';
     }
 
     public static function get_provider_base_url($provider_id) {

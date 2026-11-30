@@ -132,6 +132,95 @@ function wanyesea_ai_backup_signature($options)
 }
 
 /**
+ * 网关相关配置快照（端点 / 路由 / 出站中转 / 访问密钥元数据）。
+ *
+ * 访问密钥只保存前缀与限额，绝不包含 hash 或明文；恢复时不会重建密钥。
+ *
+ * @return array<string, mixed>
+ */
+function wanyesea_ai_backup_gateway_snapshot()
+{
+    $snapshot = array();
+
+    if (class_exists('WanYesea_AI_Gateway_Config')) {
+        $snapshot['endpoint'] = WanYesea_AI_Gateway_Config::get();
+    }
+    if (class_exists('WanYesea_AI_Router')) {
+        $snapshot['routing'] = WanYesea_AI_Router::get();
+    }
+    if (class_exists('WanYesea_AI_Gateway_Store')) {
+        $snapshot['keys'] = WanYesea_AI_Gateway_Store::keys_for_export();
+    }
+
+    // 上游密钥库为明文 option；备份文件因此包含敏感凭据，导出前必须提示用户。
+    $provider_options = array(
+        'provider_accounts' => 'wanyesea_ai_provider_accounts',
+        'provider_models'   => 'wanyesea_ai_provider_models',
+        'provider_flags'    => 'wanyesea_ai_provider_flags',
+        'provider_names'    => 'wanyesea_ai_provider_names',
+    );
+    foreach ($provider_options as $snapshot_key => $option_name) {
+        $value = get_option($option_name, array());
+        if (is_array($value)) {
+            $snapshot[$snapshot_key] = $value;
+        }
+    }
+
+    $relays = get_option('wanyesea_ai_gateway_relays', array());
+    if (is_array($relays)) {
+        $snapshot['outbound_relays'] = $relays;
+    }
+
+    return $snapshot;
+}
+
+/**
+ * 恢复网关配置（密钥不重建，只恢复端点 / 路由 / 出站中转）。
+ *
+ * @param mixed $gateway
+ */
+function wanyesea_ai_backup_restore_gateway($gateway)
+{
+    if (!is_array($gateway)) {
+        return;
+    }
+
+    if (isset($gateway['endpoint']) && is_array($gateway['endpoint']) && class_exists('WanYesea_AI_Gateway_Config')) {
+        WanYesea_AI_Gateway_Config::save($gateway['endpoint']);
+    }
+
+    if (isset($gateway['routing']) && is_array($gateway['routing']) && class_exists('WanYesea_AI_Router')) {
+        WanYesea_AI_Router::save($gateway['routing']);
+    }
+
+    if (isset($gateway['outbound_relays']) && is_array($gateway['outbound_relays'])) {
+        update_option('wanyesea_ai_gateway_relays', $gateway['outbound_relays'], false);
+    }
+
+    $provider_options = array(
+        'provider_accounts' => 'wanyesea_ai_provider_accounts',
+        'provider_models'   => 'wanyesea_ai_provider_models',
+        'provider_flags'    => 'wanyesea_ai_provider_flags',
+        'provider_names'    => 'wanyesea_ai_provider_names',
+    );
+    foreach ($provider_options as $snapshot_key => $option_name) {
+        if (array_key_exists($snapshot_key, $gateway) && is_array($gateway[$snapshot_key])) {
+            update_option($option_name, $gateway[$snapshot_key], false);
+        }
+    }
+
+    if (class_exists('WanYesea_AI_Provider_Accounts')) {
+        WanYesea_AI_Provider_Accounts::flush();
+    }
+    if (class_exists('WanYesea_AI_Provider_Models')) {
+        WanYesea_AI_Provider_Models::flush();
+    }
+    if (function_exists('wanyesea_ai_provider_registry_flush')) {
+        wanyesea_ai_provider_registry_flush();
+    }
+}
+
+/**
  * 按 manual / auto 各自保留 N 份，超出部分丢弃最旧的。
  *
  * @param array<string, array> $backups
@@ -194,7 +283,11 @@ function wanyesea_ai_backup_add($type, $kind = 'manual', $options = null)
         $options = get_option(wanyesea_ai_option_name());
     }
 
-    $signature = wanyesea_ai_backup_signature($options);
+    $gateway   = wanyesea_ai_backup_gateway_snapshot();
+    $signature = wanyesea_ai_backup_signature(array(
+        'options' => $options,
+        'gateway' => $gateway,
+    ));
 
     // 自动备份去重：与最近一份完全一致则不留新档，避免频繁保存刷出一堆无差异备份。
     if ($kind === 'auto' && $backups !== array()) {
@@ -226,6 +319,7 @@ function wanyesea_ai_backup_add($type, $kind = 'manual', $options = null)
         'version'   => wanyesea_ai_backup_plugin_version(),
         'signature' => $signature,
         'options'   => $options,
+        'gateway'   => $gateway,
     );
 
     $backups = wanyesea_ai_backup_prune($backups);
@@ -424,11 +518,13 @@ function wanyesea_ai_backup_restore()
     // 先取出待恢复内容：下面的自动备份 + 裁剪可能把这条最旧的备份挤掉，
     // 若在此之后才取，会读到已被删除的条目，导致配置被清空。
     $restore_options = isset($backups[$key]['options']) ? $backups[$key]['options'] : array();
+    $restore_gateway = isset($backups[$key]['gateway']) ? $backups[$key]['gateway'] : array();
 
     wanyesea_ai_backup_add('恢复前自动备份', 'auto');
 
     update_option(wanyesea_ai_option_name(), $restore_options);
     wanyesea_ai_reset_cache();
+    wanyesea_ai_backup_restore_gateway($restore_gateway);
 
     wp_send_json_success(array(
         'msg' => '已恢复到备份：' . $key . '（恢复前已自动备份当前配置）',
@@ -527,10 +623,24 @@ function wanyesea_ai_options_import()
         wp_send_json_error(array('msg' => '无效的配置数据'));
     }
 
+    $gateway = array();
+    if (!empty($data['_wanyesea_ai_export'])) {
+        $gateway = isset($data['gateway']) && is_array($data['gateway']) ? $data['gateway'] : array();
+        $options = isset($data['options']) && is_array($data['options']) ? $data['options'] : array();
+    } else {
+        // 兼容旧版导出：整个 JSON 就是 wanyesea_ai_options。
+        $options = $data;
+    }
+
+    if ($options === array() && $gateway === array()) {
+        wp_send_json_error(array('msg' => '导出文件不包含可导入的配置'));
+    }
+
     wanyesea_ai_backup_add('导入前自动备份', 'auto');
 
-    update_option(wanyesea_ai_option_name(), $data);
+    update_option(wanyesea_ai_option_name(), $options);
     wanyesea_ai_reset_cache();
+    wanyesea_ai_backup_restore_gateway($gateway);
 
     wp_send_json_success(array(
         'msg' => '配置导入成功（导入前已自动备份当前配置）',

@@ -1,6 +1,17 @@
 # -*- coding: utf-8 -*-
-"""Generate ai-zh-cn-strings.php from _extracted-ai-strings.txt. Run: python build-ai-zh-cn.py"""
+"""Deprecated: use extract-ai-strings.php + merge-ai-zh-cn.php instead."""
 from __future__ import annotations
+
+import sys
+
+if __name__ == "__main__":
+    sys.stderr.write(
+        "This generator is deprecated. Use the maintained 1.5.0 workflow instead:\n"
+        "  php includes/i18n/extract-ai-strings.php\n"
+        "  # add/update ai-zh-cn-strings-1.5.php (or older layer files)\n"
+        "  php includes/i18n/merge-ai-zh-cn.php\n"
+    )
+    raise SystemExit(1)
 
 import re
 from pathlib import Path

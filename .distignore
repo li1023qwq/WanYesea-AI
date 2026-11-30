@@ -16,6 +16,9 @@ assets/screenshots
 
 # 汉化词条开发产物（运行时仅需 ai-zh-cn-strings.php）
 includes/i18n/build-ai-zh-cn.py
+includes/i18n/extract-ai-strings.php
+includes/i18n/merge-ai-zh-cn.php
+includes/i18n/ai-zh-cn-strings-1.4.php
 includes/i18n/_extracted-ai-strings.txt
 
 # 编辑器 / 本地工具（若存在）

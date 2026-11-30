@@ -41,6 +41,102 @@ final class WanYesea_AI_Gateway_Settings {
     const PROVIDER_PREFIX = 'wanyesea-gateway';
 
     /**
+     * 出站网关预置目录：选一个就填好名称 / 协议 / 根地址，只差 API Key。
+     *
+     * 键同时作为 slot id 与 preset id 使用；同键重复添加时自动加序号后缀，
+     * 避免和已有的同名 slot 撞车。
+     *
+     * @return array<string, array{
+     *     name: string, desc: string, base_url: string, mode: string, docs: string
+     * }>
+     */
+    public static function presets() {
+        $presets = array(
+            'wanyesea' => array(
+                'name'     => '晚夜深秋中转',
+                'desc'     => '本站自营中转，聚合常用模型，一个 Key 全都能用。',
+                'base_url' => 'https://ai.li1023.com',
+                'mode'     => self::MODE_OPENAI,
+                'docs'     => 'https://li1023.com',
+            ),
+            'one-api' => array(
+                'name'     => 'One API',
+                'desc'     => '自建 One API 分发站，OpenAI 兼容协议。',
+                'base_url' => 'https://your-one-api.com',
+                'mode'     => self::MODE_OPENAI,
+                'docs'     => 'https://github.com/songquanpeng/one-api',
+            ),
+            'new-api' => array(
+                'name'     => 'New API',
+                'desc'     => 'One API 的增强分支，支持更多渠道与计费。',
+                'base_url' => 'https://your-new-api.com',
+                'mode'     => self::MODE_OPENAI,
+                'docs'     => 'https://github.com/Calcium-Ion/new-api',
+            ),
+            'local' => array(
+                'name'     => '本地 OpenAI 兼容服务',
+                'desc'     => 'LM Studio / Ollama / vLLM 等本机或内网服务。',
+                'base_url' => 'http://127.0.0.1:1234',
+                'mode'     => self::MODE_OPENAI,
+                'docs'     => '',
+            ),
+        );
+
+        return apply_filters('wanyesea_ai_gateway_presets', $presets);
+    }
+
+    /**
+     * 单个预置项（未知 id 时返回空数组）。
+     *
+     * @param string $preset_id
+     * @return array<string, string>
+     */
+    public static function preset($preset_id) {
+        $preset_id = sanitize_key((string) $preset_id);
+        $presets   = self::presets();
+
+        return isset($presets[$preset_id]) ? $presets[$preset_id] : array();
+    }
+
+    /**
+     * 取一个没被占用的 slot id：预置 id 已存在时追加序号。
+     *
+     * $extra_taken 用于同一批次内已分配的 id：合并保存时数据库里还没写入，
+     * 只看已存 slot 会把第二条相同预置又判成空闲，两条静默合并成一条。
+     *
+     * @param string               $preset_id
+     * @param array<string, true>  $extra_taken
+     * @return string
+     */
+    public static function free_slot_id($preset_id, array $extra_taken = array()) {
+        $raw      = sanitize_key((string) $preset_id);
+        // 与 normalize_slot_id 同一套规则：连字符会归一成下划线，
+        // 否则这里返回的 id 存进去会被改写，和预置目录的键对不上。
+        $preset_id = $raw !== '' ? self::normalize_slot_id($raw) : 'gateway';
+
+        $taken = array();
+        foreach (self::get_relays() as $relay) {
+            $taken[(string) ($relay['key'] ?? '')] = true;
+        }
+        foreach ($extra_taken as $taken_key => $flag) {
+            $taken[(string) $taken_key] = true;
+        }
+
+        if (!isset($taken[$preset_id])) {
+            return $preset_id;
+        }
+
+        for ($i = 2; $i < 100; $i++) {
+            $candidate = $preset_id . '_' . $i;
+            if (!isset($taken[$candidate])) {
+                return $candidate;
+            }
+        }
+
+        return $preset_id . '_' . wp_generate_password(4, false, false);
+    }
+
+    /**
      * @return list<array<string, mixed>>
      */
     public static function get_relays() {
@@ -144,7 +240,16 @@ final class WanYesea_AI_Gateway_Settings {
 
     public static function api_base_url($slot_id = self::DEFAULT_SLOT) {
         $site = self::get_site_url($slot_id);
-        return $site === '' ? '' : rtrim($site, '/') . '/v1';
+        if ($site === '') {
+            return '';
+        }
+
+        // Base URL 已含版本段时视为完整 API 根，避免 /v1/v1。
+        if (preg_match('#/v\d+(?:\.\d+)?(?:beta\d*)?(?:/|$)#i', $site)) {
+            return rtrim($site, '/');
+        }
+
+        return rtrim($site, '/') . '/v1';
     }
 
     public static function get_mode($slot_id = self::DEFAULT_SLOT) {
@@ -215,6 +320,23 @@ final class WanYesea_AI_Gateway_Settings {
      * @return list<array{id:string,name:string,capabilities:list<string>}>
      */
     public static function get_models($slot_id = self::DEFAULT_SLOT) {
+        $slot_id = self::normalize_slot_id($slot_id);
+        $pid     = self::provider_id_for_slot($slot_id);
+
+        // 模型库是权威来源；slot 里的 models 仅作为未迁移时的回退。
+        if (class_exists('WanYesea_AI_Provider_Models') && WanYesea_AI_Provider_Models::has_data($pid)) {
+            $rows = array();
+            foreach (WanYesea_AI_Provider_Models::active_models($pid) as $model) {
+                $rows[] = array(
+                    'id'           => $model['id'],
+                    'name'         => $model['name'],
+                    'capabilities' => self::capabilities_to_legacy($model['capabilities']),
+                );
+            }
+
+            return self::normalize_models($rows);
+        }
+
         $slot = self::get_slot($slot_id);
         if (empty($slot['models']) || !is_array($slot['models'])) {
             return array();
@@ -223,10 +345,66 @@ final class WanYesea_AI_Gateway_Settings {
     }
 
     /**
+     * 模型库能力名 → 既有的网关能力名。
+     *
+     * @param list<string> $capabilities
+     * @return list<string>
+     */
+    public static function capabilities_to_legacy(array $capabilities) {
+        $out = array();
+        foreach ($capabilities as $cap) {
+            $cap = sanitize_key((string) $cap);
+            if ($cap === 'image' || $cap === 'image_generation') {
+                $out[] = 'image_generation';
+            } elseif ($cap === 'vision') {
+                $out[] = 'vision';
+            } elseif ($cap === 'text' || $cap === 'text_generation' || $cap === 'chat') {
+                $out[] = 'text_generation';
+            } elseif ($cap === 'unknown') {
+                $out[] = 'unknown';
+            }
+        }
+
+        // 非聊天模型（embedding / rerank / audio）不应变成文本模型。
+        return $out === array() ? array('unknown') : array_values(array_unique($out));
+    }
+
+    /**
      * @param list<array<string, mixed>> $relays
      */
     public static function save_relays($relays) {
-        update_option(self::OPTION_KEY, array(self::RELAYS_KEY => self::normalize_relays($relays)), false);
+        $relays = self::normalize_relays($relays);
+        update_option(self::OPTION_KEY, array(self::RELAYS_KEY => $relays), false);
+
+        // slot 的启用开关同时决定对应 Provider 是否参与路由。只写 slot 而不写
+        // Provider 开关时，即使网关显示「已启用」，注册表仍会按 flag=false 把它
+        // 挡在外面 —— 观感就是「启用后保存无效」。
+        self::sync_provider_flags($relays);
+
+        if (function_exists('wanyesea_ai_provider_registry_flush')) {
+            wanyesea_ai_provider_registry_flush();
+        }
+    }
+
+    /**
+     * 让 slot 启用状态与 Provider 开关保持一致（仅在值变化时写库）。
+     *
+     * @param list<array<string, mixed>> $relays
+     */
+    private static function sync_provider_flags(array $relays) {
+        if (!class_exists('WanYesea_AI_Provider_Settings')) {
+            return;
+        }
+
+        foreach ($relays as $relay) {
+            $provider_id = self::provider_id_for_slot((string) ($relay['key'] ?? self::DEFAULT_SLOT));
+            $enabled     = self::normalize_enabled($relay['enabled'] ?? false);
+
+            if (WanYesea_AI_Provider_Settings::is_enabled($provider_id) === $enabled) {
+                continue;
+            }
+            WanYesea_AI_Provider_Settings::set_enabled($provider_id, $enabled);
+        }
     }
 
     /**
@@ -236,6 +414,7 @@ final class WanYesea_AI_Gateway_Settings {
      * @return list<array<string, mixed>>
      */
     public static function merge_relays_for_save(array $incoming) {
+        $seen = array();
         $existing = array();
         foreach (self::get_relays() as $relay) {
             $existing[$relay['key']] = $relay;
@@ -244,6 +423,15 @@ final class WanYesea_AI_Gateway_Settings {
         $merged = self::normalize_relays($incoming);
         foreach ($merged as $index => $relay) {
             $key = $relay['key'];
+            // 同一批里出现重复 key（预置被添加两次）时，只认第一个，
+            // 后面的改成带序号的 slot，否则一条会静默覆盖另一条。
+            if (isset($seen[$key])) {
+                // 把本批已占用的 id 一并传进去，否则新 id 又会撞上。
+                $key = self::free_slot_id($key, $seen);
+                $merged[$index]['key'] = $key;
+            }
+            $seen[$key] = true;
+
             if (($relay['api_key'] ?? '') === '' && !empty($existing[$key]['api_key'])) {
                 $merged[$index]['api_key'] = $existing[$key]['api_key'];
             }
@@ -305,7 +493,10 @@ final class WanYesea_AI_Gateway_Settings {
     }
 
     /**
-     * 仅保留 scheme + host + port，自动拼 /v1。
+     * 规范化自建供应商 API 根地址。
+     *
+     * 与中转 Base URL 保持同一语义：保留路径，但去掉查询串和片段。
+     * 已显式填写版本路径（如 /openai/v1）时不再追加 /v1。
      */
     public static function normalize_site_url($url) {
         $url = trim((string) $url);
@@ -317,14 +508,27 @@ final class WanYesea_AI_Gateway_Settings {
             return '';
         }
         $parts = wp_parse_url($url);
-        if (!is_array($parts) || empty($parts['host'])) {
+        if (!is_array($parts) || empty($parts['host']) || !isset($parts['scheme'])) {
             return '';
         }
-        $scheme = strtolower((string) ($parts['scheme'] ?? 'https'));
-        $out    = $scheme . '://' . strtolower((string) $parts['host']);
+        $scheme = strtolower((string) $parts['scheme']);
+        if (!in_array($scheme, array('http', 'https'), true)) {
+            return '';
+        }
+        $host = strtolower((string) $parts['host']);
+        $out  = $scheme . '://' . $host;
         if (!empty($parts['port'])) {
             $out .= ':' . (int) $parts['port'];
         }
+        $path = isset($parts['path']) ? (string) $parts['path'] : '';
+        $path = preg_replace('#/+#', '/', $path);
+        if ($path !== '' && $path !== '/') {
+            $out .= rtrim($path, '/');
+        }
+
+        // 这里是管理员显式配置的出站根地址；localhost / 私网 / 自定义端口
+        // 是 One API、LM Studio、Ollama 等本地网关的常见用法。
+        // 仅做格式校验，真正的请求仍由 WP HTTP API 执行。
         return esc_url_raw($out);
     }
 
@@ -333,7 +537,29 @@ final class WanYesea_AI_Gateway_Settings {
      */
     public static function merge_fetched_models($slot_id, array $models) {
         $slot_id = self::normalize_slot_id($slot_id);
-        $slot    = self::get_slot($slot_id);
+        $pid     = self::provider_id_for_slot($slot_id);
+
+        if (class_exists('WanYesea_AI_Provider_Models')) {
+            $rows = array();
+            foreach ($models as $model) {
+                $id = isset($model['id']) ? sanitize_text_field((string) $model['id']) : '';
+                if ($id === '') {
+                    continue;
+                }
+                $rows[] = array(
+                    'id'           => $id,
+                    'name'         => isset($model['name']) && $model['name'] !== '' ? (string) $model['name'] : $id,
+                    'capabilities' => self::infer_capabilities($id),
+                );
+            }
+
+            if ($rows !== array()) {
+                WanYesea_AI_Provider_Models::set_fetched($pid, $rows, true);
+            }
+
+            return;
+        }
+
         $existing = array();
         foreach (self::get_models($slot_id) as $m) {
             $existing[$m['id']] = $m;
@@ -361,7 +587,7 @@ final class WanYesea_AI_Gateway_Settings {
         if (preg_match('/(dall-e|gpt-image|imagen|flux|stable-diffusion|sdxl|midjourney|sensenova-u1|-image)/', $id)) {
             return array('image_generation');
         }
-        if (preg_match('/(embedding|embed|rerank|moderation|tts|whisper|transcribe|realtime|sora)/', $id)) {
+        if (preg_match('/(embedding|embed|rerank|moderation|tts|whisper|transcribe|audio|speech|realtime|sora)/', $id)) {
             return array();
         }
         if (preg_match('/(gpt-4o|gpt-4\.1|gpt-5|^o1|^o3|^o4|vision|\bvl\b|qwen-vl|glm-4v|llava|claude-3|claude-sonnet|claude-opus|claude-haiku)/', $id)) {
@@ -375,7 +601,7 @@ final class WanYesea_AI_Gateway_Settings {
      * @return list<string>
      */
     public static function sanitize_capabilities(array $capabilities) {
-        $allowed = array('text_generation', 'vision', 'image_generation');
+        $allowed = array('text_generation', 'vision', 'image_generation', 'unknown');
         $capabilities = array_values(array_intersect($allowed, array_map('strval', $capabilities)));
         if (in_array('image_generation', $capabilities, true)) {
             return array('image_generation');
@@ -575,8 +801,13 @@ final class WanYesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiC
      * @return array<string, ModelMetadata>
      */
     protected function sendListModelsRequest(): array {
-        $saved = WanYesea_AI_Gateway_Settings::get_models($this->slot_id);
+        $provider_id = WanYesea_AI_Gateway_Settings::provider_id_for_slot($this->slot_id);
+        $saved       = WanYesea_AI_Gateway_Settings::get_models($this->slot_id);
         if ($saved === array()) {
+            if (class_exists('WanYesea_AI_Provider_Models')
+                && WanYesea_AI_Provider_Models::has_data($provider_id)) {
+                return array();
+            }
             return parent::sendListModelsRequest();
         }
 
@@ -589,8 +820,17 @@ final class WanYesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiC
                 $this->options_for_model($model['id'], $model['capabilities'])
             );
         }
-        uasort($models, array($this, 'sortModels'));
+        uasort($models, array(static::class, 'compare_model_metadata_by_id'));
         return $models;
+    }
+
+    /**
+     * uasort / usort 回调：按模型 ID 自然序比较。
+     *
+     * 必须是 public static：PHP 在类外校验 uasort 回调，private 实例方法会被判为无效。
+     */
+    public static function compare_model_metadata_by_id(ModelMetadata $a, ModelMetadata $b): int {
+        return strnatcasecmp($a->getId(), $b->getId());
     }
 
     /**
@@ -612,12 +852,65 @@ final class WanYesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiC
     }
 
     /**
+     * OpenAI 兼容网关默认声明常用对话/出图选项。
+     * 否则 PromptBuilder 一旦设置 max_tokens / temperature，模型会因 SupportedOption
+     * 为空而被全部筛掉，报 “No models found … text_generation”。
+     *
      * @param list<string> $caps
      * @return list<SupportedOption>
      */
     private function options_for_model($model_id, array $caps) {
-        unset($model_id, $caps);
-        return array();
+        $caps = WanYesea_AI_Gateway_Settings::sanitize_capabilities($caps);
+
+        if (in_array('image_generation', $caps, true)) {
+            if (function_exists('wanyesea_ai_openai_compatible_image_model_options')) {
+                return wanyesea_ai_openai_compatible_image_model_options(
+                    WanYesea_AI_Gateway_Settings::provider_id_for_slot($this->slot_id)
+                );
+            }
+
+            return array(
+                new SupportedOption(OptionEnum::customOptions()),
+            );
+        }
+
+        $include_vision = in_array('vision', $caps, true);
+        if (!$include_vision
+            && class_exists('WanYesea_AI_Provider_Models')
+            && function_exists('wanyesea_ai_openai_compatible_model_supports_image_input')) {
+            $provider_id = WanYesea_AI_Gateway_Settings::provider_id_for_slot($this->slot_id);
+            $model_data  = WanYesea_AI_Provider_Models::get_model($provider_id, (string) $model_id);
+            if (is_array($model_data)
+                && wanyesea_ai_openai_compatible_model_supports_image_input($model_data, $provider_id)) {
+                $include_vision = true;
+            }
+        }
+
+        if (function_exists('wanyesea_ai_openai_compatible_chat_text_model_options')) {
+            return wanyesea_ai_openai_compatible_chat_text_model_options(
+                $include_vision,
+                array(
+                    'supported_sampling_parameters' => array(
+                        'temperature',
+                        'top_p',
+                        'top_k',
+                        'max_tokens',
+                        'stop',
+                        'presence_penalty',
+                        'frequency_penalty',
+                    ),
+                    'max_output_length' => 8192,
+                    'supported_features' => array('tools', 'json_mode', 'json_schema'),
+                )
+            );
+        }
+
+        return array(
+            new SupportedOption(OptionEnum::systemInstruction()),
+            new SupportedOption(OptionEnum::maxTokens()),
+            new SupportedOption(OptionEnum::temperature()),
+            new SupportedOption(OptionEnum::customOptions()),
+        );
     }
 
     /**
@@ -683,7 +976,7 @@ final class WanYesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiC
             );
         }
 
-        usort($models, array($this, 'sortModels'));
+        usort($models, array(static::class, 'compare_model_metadata_by_id'));
         return $models;
     }
 
@@ -708,7 +1001,7 @@ final class WanYesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiC
         if (WanYesea_AI_Gateway_Settings::get_mode($this->slot_id) === WanYesea_AI_Gateway_Settings::MODE_ANTHROPIC) {
             $capabilities = array_values(array_diff($capabilities, array('image_generation')));
             if ($capabilities === array()) {
-                $capabilities = array('text_generation');
+                $capabilities = array('unknown');
             }
         }
         return $capabilities;
@@ -716,11 +1009,13 @@ final class WanYesea_AI_Gateway_Model_Metadata_Directory extends AbstractOpenAiC
 
     protected function getBaseCacheKey(): string {
         $cache_state = array(
-            'class'    => static::class,
-            'slot_id'  => $this->slot_id,
-            'mode'     => WanYesea_AI_Gateway_Settings::get_mode($this->slot_id),
-            'base_url' => WanYesea_AI_Gateway_Settings::api_base_url($this->slot_id),
-            'models'   => WanYesea_AI_Gateway_Settings::get_models($this->slot_id),
+            'class'      => static::class,
+            'slot_id'    => $this->slot_id,
+            'mode'       => WanYesea_AI_Gateway_Settings::get_mode($this->slot_id),
+            'base_url'   => WanYesea_AI_Gateway_Settings::api_base_url($this->slot_id),
+            'models'     => WanYesea_AI_Gateway_Settings::get_models($this->slot_id),
+            // 提升版本以失效「SupportedOption 为空」的旧缓存。
+            'options_v'  => 2,
         );
         return 'ai_client_' . AiClient::VERSION . '_' . md5((string) wp_json_encode($cache_state));
     }
@@ -1254,6 +1549,7 @@ final class WanYesea_AI_Gateway_Relay {
                 array('value' => 'vision', 'label' => '视觉'),
                 array('value' => 'image_generation', 'label' => '生图'),
             ),
+            'presets'     => WanYesea_AI_Gateway_Settings::presets(),
         ));
     }
 

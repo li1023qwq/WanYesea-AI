@@ -35,6 +35,29 @@ function wanyesea_ai_gateway_model_ids_for_capability($provider_id, $capability 
     }
 
     $capability = $capability === 'image' ? 'image' : 'text';
+
+    // 统一由 Provider 注册表描述模型能力，避免测试页 / 路由 / 入站各算一遍。
+    if (class_exists('WanYesea_AI_Provider_Registry')) {
+        $provider = WanYesea_AI_Provider_Registry::get($provider_id);
+        if (is_array($provider)) {
+            $ids = array();
+            foreach ((array) ($provider['models'] ?? array()) as $model) {
+                if (!is_array($model)) {
+                    continue;
+                }
+                $caps = isset($model['capabilities']) && is_array($model['capabilities'])
+                    ? $model['capabilities']
+                    : array();
+                if (in_array($capability, $caps, true) && !empty($model['id'])) {
+                    $ids[] = (string) $model['id'];
+                }
+            }
+            if ($ids !== array()) {
+                return array_values(array_unique($ids));
+            }
+        }
+    }
+
     $slot_id    = WanYesea_AI_Gateway_Settings::slot_id_for_provider_id($provider_id);
     $ids        = array();
 
@@ -54,6 +77,102 @@ function wanyesea_ai_gateway_model_ids_for_capability($provider_id, $capability 
     }
 
     return array_values(array_unique($ids));
+}
+
+/**
+ * 为统一网关构造显式文本模型，绕过 Registry 对 SupportedOption 的二次筛选。
+ * 与自定义 Connector / 官方 OpenAI 中转的 usingModel 路径对齐。
+ *
+ * @param string $provider_id
+ * @param string $model_id
+ * @return WanYesea_AI_Gateway_Text_Model|null
+ */
+function wanyesea_ai_create_gateway_text_model_for_id($provider_id, $model_id) {
+    $provider_id = sanitize_key((string) $provider_id);
+    $model_id    = function_exists('wanyesea_ai_normalize_model_id')
+        ? wanyesea_ai_normalize_model_id($model_id)
+        : trim((string) $model_id);
+
+    if ($provider_id === '' || $model_id === ''
+        || !class_exists('WanYesea_AI_Gateway_Settings', false)
+        || !WanYesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)
+        || !class_exists('WanYesea_AI_Gateway_Provider_Base', false)
+        || !class_exists('WanYesea_AI_Gateway_Text_Model', false)) {
+        return null;
+    }
+
+    try {
+        $slot_id        = WanYesea_AI_Gateway_Settings::slot_id_for_provider_id($provider_id);
+        $provider_class = WanYesea_AI_Gateway_Provider_Base::class_for_slot($slot_id);
+
+        $include_vision = false;
+        $model_data     = array('id' => $model_id);
+        if (class_exists('WanYesea_AI_Provider_Models')) {
+            $stored = WanYesea_AI_Provider_Models::get_model($provider_id, $model_id);
+            if (is_array($stored)) {
+                $model_data = $stored;
+                $caps       = isset($stored['capabilities']) && is_array($stored['capabilities'])
+                    ? $stored['capabilities']
+                    : array();
+                $include_vision = in_array('vision', $caps, true);
+            }
+        }
+        if (!$include_vision
+            && function_exists('wanyesea_ai_openai_compatible_model_supports_image_input')) {
+            $include_vision = wanyesea_ai_openai_compatible_model_supports_image_input($model_data, $provider_id);
+        }
+
+        $options = function_exists('wanyesea_ai_openai_compatible_chat_text_model_options')
+            ? wanyesea_ai_openai_compatible_chat_text_model_options(
+                $include_vision,
+                array_merge($model_data, array(
+                    'supported_sampling_parameters' => array(
+                        'temperature',
+                        'top_p',
+                        'top_k',
+                        'max_tokens',
+                        'stop',
+                        'presence_penalty',
+                        'frequency_penalty',
+                    ),
+                    'max_output_length' => isset($model_data['max_output_length']) && (int) $model_data['max_output_length'] > 0
+                        ? (int) $model_data['max_output_length']
+                        : 8192,
+                    'supported_features' => array_values(array_unique(array_merge(
+                        isset($model_data['supported_features']) && is_array($model_data['supported_features'])
+                            ? $model_data['supported_features']
+                            : array(),
+                        array('tools', 'json_mode', 'json_schema')
+                    ))),
+                ))
+            )
+            : array();
+
+        $metadata = new WordPress\AiClient\Providers\Models\DTO\ModelMetadata(
+            $model_id,
+            isset($model_data['name']) && $model_data['name'] !== '' ? (string) $model_data['name'] : $model_id,
+            array(
+                WordPress\AiClient\Providers\Models\Enums\CapabilityEnum::textGeneration(),
+                WordPress\AiClient\Providers\Models\Enums\CapabilityEnum::chatHistory(),
+            ),
+            $options
+        );
+
+        $model = new WanYesea_AI_Gateway_Text_Model(
+            $metadata,
+            call_user_func(array($provider_class, 'metadata')),
+            $provider_class,
+            $slot_id
+        );
+
+        if (class_exists('WordPress\AiClient\AiClient')) {
+            WordPress\AiClient\AiClient::defaultRegistry()->bindModelDependencies($model);
+        }
+
+        return $model;
+    } catch (Throwable $e) {
+        return null;
+    }
 }
 
 /**

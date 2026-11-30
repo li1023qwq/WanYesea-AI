@@ -253,6 +253,19 @@ final class WanYesea_AI_Relay_Official_Model_Metadata_Directory implements
             }
         }
 
+        // 勾选过滤：模型库有该厂商数据时，只保留勾选启用的模型。
+        if ($map !== array()
+            && class_exists('WanYesea_AI_Provider_Models')
+            && WanYesea_AI_Provider_Models::has_data($provider_id)) {
+            $filtered = array();
+            foreach ($map as $model_id => $metadata) {
+                if (WanYesea_AI_Provider_Models::is_enabled($provider_id, (string) $model_id)) {
+                    $filtered[$model_id] = $metadata;
+                }
+            }
+            $map = $filtered;
+        }
+
         if ($map !== array()) {
             self::$merged_map_cache[$provider_id] = $map;
         }
@@ -598,9 +611,10 @@ function wanyesea_ai_test_lab_generate_text($provider_id, $model_id, $prompt) {
         $builder = wp_ai_client_prompt($prompt)
             ->using_provider($provider_id);
 
-        $explicit = function_exists('wanyesea_ai_create_relay_openai_text_model_for_id')
-            ? wanyesea_ai_create_relay_openai_text_model_for_id($model_id)
+        $explicit = function_exists('wanyesea_ai_create_explicit_text_model_for_id')
+            ? wanyesea_ai_create_explicit_text_model_for_id($provider_id, $model_id)
             : null;
+
         if ($explicit !== null) {
             $builder = $builder->usingModel($explicit);
         } else {
@@ -769,6 +783,15 @@ function wanyesea_ai_probe_model_ids_for_capability($provider_id, $capability = 
     foreach ($ids as $model_id) {
         $model_id = wanyesea_ai_normalize_model_id($model_id);
         if ($model_id === '' || wanyesea_ai_is_nvidia_nim_entity_extraction_model($model_id)) {
+            continue;
+        }
+        /*
+         * text 候选来自 text + other；other 里既有未知模型，也有明确的
+         * embedding / rerank / audio。后者不能出现在聊天模型列表中。
+         */
+        if ($capability === 'text'
+            && class_exists('WanYesea_AI_Provider_Models')
+            && WanYesea_AI_Provider_Models::is_definitely_non_text_model($model_id, $provider_id)) {
             continue;
         }
         $normalized[] = $model_id;

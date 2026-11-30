@@ -365,9 +365,16 @@ function wanyesea_ai_get_configured_image_provider_ids_with_keys() {
     }
 
     foreach (wanyesea_ai_image_capable_provider_ids() as $provider_id) {
-        if (wanyesea_ai_get_connector_api_key_resolved($provider_id) !== '') {
-            $ids[] = $provider_id;
+        if (wanyesea_ai_get_connector_api_key_resolved($provider_id) === '') {
+            continue;
         }
+        if (class_exists('WanYesea_AI_Provider_Models')
+            && WanYesea_AI_Provider_Models::has_data($provider_id)
+            && WanYesea_AI_Provider_Models::active_ids($provider_id, 'image') === array()) {
+            continue;
+        }
+
+        $ids[] = $provider_id;
     }
 
     return $ids;
@@ -1042,7 +1049,7 @@ function wanyesea_ai_prime_registry_for_image_prompt_ability($ability_name, $inp
 }
 
 /**
- * 出图 Ability 执行前将 sensenova-u1-fast 等写入 Registry（避免 preferred 列表有 ID 但 getProviderModel 找不到）。
+ * 出图 Ability 执行前将 sensenova-u1.5-lite 等写入 Registry（避免 preferred 列表有 ID 但 getProviderModel 找不到）。
  *
  * @param string $ability_name
  * @param mixed  $input
@@ -1172,13 +1179,11 @@ function wanyesea_ai_limit_text_models_during_editor_image_flow($preferred_model
             continue;
         }
         $hint_pairs = array();
-        if (class_exists('WanYesea_AI_Custom_Connectors')) {
-            $defs = WanYesea_AI_Custom_Connectors::definitions();
-            $def  = isset($defs[$provider_id]) && is_array($defs[$provider_id]) ? $defs[$provider_id] : array();
-            $hint = !empty($def['preferred_model_hint']) ? trim((string) $def['preferred_model_hint']) : '';
-            if ($hint !== '' && !wanyesea_ai_is_image_only_model_id_for_provider($provider_id, $hint)) {
-                $hint_pairs[] = array($provider_id, $hint);
-            }
+        $hint = function_exists('wanyesea_ai_get_text_model_hint_for_provider')
+            ? (string) wanyesea_ai_get_text_model_hint_for_provider($provider_id)
+            : '';
+        if ($hint !== '' && !wanyesea_ai_is_image_only_model_id_for_provider($provider_id, $hint)) {
+            $hint_pairs[] = array($provider_id, $hint);
         }
         $limited = wanyesea_ai_merge_text_model_preference_pairs($limited, $hint_pairs, $counts, $per_provider);
     }
@@ -1245,7 +1250,15 @@ add_filter('wp_ai_client_default_request_timeout', 'wanyesea_ai_filter_default_a
 function wanyesea_ai_image_capable_provider_ids() {
     $ids = array('sensenova', 'google', 'openai');
 
-    return apply_filters('wanyesea_ai_image_capable_provider_ids', $ids);
+    $ids = apply_filters('wanyesea_ai_image_capable_provider_ids', $ids);
+
+    if (class_exists('WanYesea_AI_Provider_Settings')) {
+        $ids = array_values(array_filter($ids, static function ($provider_id) {
+            return WanYesea_AI_Provider_Settings::is_enabled($provider_id);
+        }));
+    }
+
+    return $ids;
 }
 
 /**
@@ -1259,6 +1272,11 @@ function wanyesea_ai_is_custom_image_provider_ready($provider_id) {
         return false;
     }
     if (wanyesea_ai_get_connector_api_key_resolved($provider_id) === '') {
+        return false;
+    }
+    if (class_exists('WanYesea_AI_Provider_Models')
+        && WanYesea_AI_Provider_Models::has_data($provider_id)
+        && WanYesea_AI_Provider_Models::active_ids($provider_id, 'image') === array()) {
         return false;
     }
     if (!class_exists(AiClient::class)) {
@@ -1287,6 +1305,14 @@ function wanyesea_ai_get_connector_api_key_resolved($provider_id) {
         $from_env = wanyesea_ai_resolve_env_api_key($provider_id);
         if ($from_env !== '') {
             return $from_env;
+        }
+    }
+
+    // 账号库优先：多密钥轮换后，「使用中」的密钥即权威值。
+    if (class_exists('WanYesea_AI_Provider_Accounts') && WanYesea_AI_Provider_Accounts::has_entry($provider_id)) {
+        $account_key = WanYesea_AI_Provider_Accounts::preferred_key($provider_id);
+        if ($account_key !== '') {
+            return $account_key;
         }
     }
 
@@ -1350,6 +1376,27 @@ function wanyesea_ai_is_image_generation_available() {
  * 但出图 Ability 仍会成功；此处将已配置且就绪的自定义出图厂商视为可用。
  */
 function wanyesea_ai_is_image_generation_available_for_env() {
+    $has_library_data          = false;
+    $has_active_library_image  = false;
+    $has_unmanaged_provider    = false;
+
+    foreach (wanyesea_ai_image_capable_provider_ids() as $provider_id) {
+        if (!class_exists('WanYesea_AI_Provider_Models')
+            || !WanYesea_AI_Provider_Models::has_data($provider_id)) {
+            $has_unmanaged_provider = true;
+            continue;
+        }
+
+        $has_library_data = true;
+        if (WanYesea_AI_Provider_Models::active_ids($provider_id, 'image') !== array()) {
+            $has_active_library_image = true;
+        }
+    }
+
+    if ($has_library_data && !$has_active_library_image && !$has_unmanaged_provider) {
+        return false;
+    }
+
     if (wanyesea_ai_is_image_generation_available()) {
         return true;
     }
@@ -1413,7 +1460,7 @@ function wanyesea_ai_image_generation_blockers() {
     }
 
     if (!$has_capable_plugin) {
-        $blockers[] = '未安装或未启用 <code>ai-provider-for-google</code> / <code>ai-provider-for-openai</code>，或未配置 SenseNova API Key（出图模型 <code>sensenova-u1-fast</code>）';
+        $blockers[] = '未安装或未启用 <code>ai-provider-for-google</code> / <code>ai-provider-for-openai</code>，或未配置 SenseNova API Key（出图模型 <code>sensenova-u1.5-lite</code>）';
     }
     if (!$has_any_key) {
         $blockers[] = '未配置 Google、OpenAI 或 SenseNova 的 API Key（可在「设置 → 连接」或本插件「AI 连接」中填写）';
@@ -1428,7 +1475,7 @@ function wanyesea_ai_image_generation_blockers() {
     }
 
     if ($configured_ids !== array() && !wanyesea_ai_is_image_generation_available_for_env()) {
-        $blockers[] = '已有厂商通过校验（' . esc_html(implode('、', $configured_ids)) . '），但 WordPress AI 尚未识别出图能力：请到 <a href="' . esc_url(admin_url('options-general.php?page=ai-wp-admin')) . '">设置 → AI</a> 开启图像生成实验，并在开发者模式中选取出图模型（如 <code>sensenova-u1-fast</code>）。若 Generate Image 已可用，可忽略本提示。';
+        $blockers[] = '已有厂商通过校验（' . esc_html(implode('、', $configured_ids)) . '），但 WordPress AI 尚未识别出图能力：请到 <a href="' . esc_url(admin_url('options-general.php?page=ai-wp-admin')) . '">设置 → AI</a> 开启图像生成实验，并在开发者模式中选取出图模型（如 <code>sensenova-u1.5-lite</code>）。若 Generate Image 已可用，可忽略本提示。';
     }
 
     if (WanYesea_AI_Relay::is_enabled()) {
@@ -1596,6 +1643,18 @@ function wanyesea_ai_collect_image_model_choices_for_provider($provider_id) {
             'name' => $model_name !== '' ? (string) $model_name : $model_id,
         );
     };
+
+    if (class_exists('WanYesea_AI_Provider_Models')
+        && WanYesea_AI_Provider_Models::has_data($provider_id)) {
+        foreach (WanYesea_AI_Provider_Models::active_models($provider_id) as $model) {
+            if (!in_array('image', (array) ($model['capabilities'] ?? array()), true)) {
+                continue;
+            }
+            $add($model['id'], isset($model['name']) ? (string) $model['name'] : '');
+        }
+
+        return apply_filters('wanyesea_ai_image_model_choices_for_provider', $choices, $provider_id);
+    }
 
     wanyesea_ai_ensure_ai_client_auth();
 

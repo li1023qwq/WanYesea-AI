@@ -34,6 +34,10 @@ function wanyesea_ai_openai_compatible_model_likely_image_by_id($model_id) {
         'gpt-image',
         'dall-e',
         'imagen',
+        'stable-diffusion',
+        'sdxl',
+        'flux',
+        'midjourney',
         'sensenova-u1',
         '-image-preview',
         '-image-generation',
@@ -55,7 +59,7 @@ function wanyesea_ai_openai_compatible_model_likely_image_by_id($model_id) {
 }
 
 /**
- * /models 条目是否支持图像输出（SenseNova sensenova-u1-fast 等）。
+ * /models 条目是否支持图像输出（SenseNova sensenova-u1.5-lite 等）。
  *
  * @param array<string, mixed> $model_data
  */
@@ -153,12 +157,15 @@ function wanyesea_ai_build_openai_compatible_image_model_metadata(array $items, 
         );
     }
 
-    if ($models === array() && $provider_id === 'sensenova') {
+    if ($models === array()
+        && $provider_id === 'sensenova'
+        && !(class_exists('WanYesea_AI_Provider_Models')
+            && WanYesea_AI_Provider_Models::has_data($provider_id))) {
         $defs = class_exists('WanYesea_AI_Custom_Connectors') ? WanYesea_AI_Custom_Connectors::definitions() : array();
         $def  = isset($defs['sensenova']) && is_array($defs['sensenova']) ? $defs['sensenova'] : array();
         $hint = !empty($def['preferred_image_model_hint'])
             ? trim((string) $def['preferred_image_model_hint'])
-            : 'sensenova-u1-fast';
+            : 'sensenova-u1.5-lite';
 
         $models[] = new ModelMetadata(
             $hint,
@@ -411,11 +418,57 @@ function wanyesea_ai_custom_provider_models_fallback_map($provider_id) {
         return array();
     }
 
+    $has_library = class_exists('WanYesea_AI_Provider_Models')
+        && WanYesea_AI_Provider_Models::has_data($provider_id);
+    if ($has_library) {
+        $map = array();
+        foreach (WanYesea_AI_Provider_Models::active_models($provider_id) as $model) {
+            $capabilities = array();
+            if (in_array('text', (array) ($model['capabilities'] ?? array()), true)) {
+                $capabilities[] = CapabilityEnum::textGeneration();
+                $capabilities[] = CapabilityEnum::chatHistory();
+            }
+            if (in_array('image', (array) ($model['capabilities'] ?? array()), true)) {
+                $capabilities[] = CapabilityEnum::imageGeneration();
+            }
+            if ($capabilities === array()) {
+                continue;
+            }
+
+            $model_id = (string) $model['id'];
+            if (in_array(CapabilityEnum::imageGeneration(), $capabilities, true)) {
+                $options = in_array(CapabilityEnum::textGeneration(), $capabilities, true)
+                    ? wanyesea_ai_merge_openai_compatible_text_image_options(
+                        wanyesea_ai_openai_compatible_chat_text_model_options(
+                            wanyesea_ai_openai_compatible_model_supports_image_input($model),
+                            $model
+                        ),
+                        wanyesea_ai_openai_compatible_image_model_options($provider_id)
+                    )
+                    : wanyesea_ai_openai_compatible_image_model_options($provider_id);
+            } else {
+                $options = wanyesea_ai_openai_compatible_chat_text_model_options(
+                    wanyesea_ai_openai_compatible_model_supports_image_input($model),
+                    $model
+                );
+            }
+
+            $map[$model_id] = new ModelMetadata(
+                $model_id,
+                isset($model['name']) ? (string) $model['name'] : $model_id,
+                array_values(array_unique($capabilities)),
+                $options
+            );
+        }
+
+        return apply_filters('wanyesea_ai_custom_provider_models_fallback_map', $map, $provider_id);
+    }
+
     $defs = class_exists('WanYesea_AI_Custom_Connectors') ? WanYesea_AI_Custom_Connectors::definitions() : array();
     $def  = isset($defs['sensenova']) && is_array($defs['sensenova']) ? $defs['sensenova'] : array();
 
-    $text_hint  = !empty($def['preferred_model_hint']) ? trim((string) $def['preferred_model_hint']) : 'sensenova-6.7-flash-lite';
-    $image_hint = !empty($def['preferred_image_model_hint']) ? trim((string) $def['preferred_image_model_hint']) : 'sensenova-u1-fast';
+    $text_hint  = !empty($def['preferred_model_hint']) ? trim((string) $def['preferred_model_hint']) : 'sensenova-6.8-flash-lite';
+    $image_hint = !empty($def['preferred_image_model_hint']) ? trim((string) $def['preferred_image_model_hint']) : 'sensenova-u1.5-lite';
 
     $text_options = function_exists('wanyesea_ai_openai_compatible_chat_text_model_options')
         ? wanyesea_ai_openai_compatible_chat_text_model_options(
@@ -514,8 +567,15 @@ function wanyesea_ai_get_image_model_hint_for_provider($provider_id) {
     $defaults = array(
         'google'    => 'gemini-2.5-flash-image',
         'openai'    => 'gpt-image-1.5',
-        'sensenova' => 'sensenova-u1-fast',
+        'sensenova' => 'sensenova-u1.5-lite',
     );
+
+    if (class_exists('WanYesea_AI_Provider_Models')
+        && WanYesea_AI_Provider_Models::has_data($provider_id)) {
+        $active = WanYesea_AI_Provider_Models::active_ids($provider_id, 'image');
+
+        return $active !== array() ? (string) $active[0] : '';
+    }
 
     if (function_exists('wanyesea_ai_is_custom_connect_provider')
         && wanyesea_ai_is_custom_connect_provider($provider_id)
@@ -715,7 +775,18 @@ function wanyesea_ai_prepend_configured_image_models($preferred_models) {
         }
         $pairs = wanyesea_ai_get_provider_image_model_preferences_cached($provider_id);
         if ($pairs !== array()) {
-            $configured = array_merge($configured, $pairs);
+            foreach ($pairs as $pair) {
+                if (!is_array($pair) || !isset($pair[0], $pair[1])) {
+                    continue;
+                }
+                $pair_provider = sanitize_key((string) $pair[0]);
+                $pair_model    = sanitize_text_field((string) $pair[1]);
+                if (class_exists('WanYesea_AI_Provider_Models')
+                    && !WanYesea_AI_Provider_Models::allows_model($pair_provider, $pair_model, 'image')) {
+                    continue;
+                }
+                $configured[] = array($pair_provider, $pair_model);
+            }
         }
     }
 
@@ -725,12 +796,17 @@ function wanyesea_ai_prepend_configured_image_models($preferred_models) {
             continue;
         }
         $provider = sanitize_key((string) $pair[0]);
+        $model    = sanitize_text_field((string) $pair[1]);
+        if (class_exists('WanYesea_AI_Provider_Models')
+            && !WanYesea_AI_Provider_Models::allows_model($provider, $model, 'image')) {
+            continue;
+        }
         if (function_exists('wanyesea_ai_get_connector_api_key_resolved')
             && wanyesea_ai_get_connector_api_key_resolved($provider) === ''
             && in_array($provider, wanyesea_ai_image_capable_provider_ids(), true)) {
             continue;
         }
-        $filtered_official[] = array($provider, sanitize_text_field((string) $pair[1]));
+        $filtered_official[] = array($provider, $model);
     }
 
     if ($configured === array()) {

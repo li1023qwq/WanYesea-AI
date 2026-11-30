@@ -300,12 +300,9 @@ function wanyesea_ai_zib_seo_via_wp_ai_client($provider_id, $model_id, $context,
             ->using_temperature(0.5)
             ->using_request_options($options);
 
-        $explicit = null;
-        if ($provider_id === 'openai' && function_exists('wanyesea_ai_create_relay_openai_text_model_for_id')) {
-            $explicit = wanyesea_ai_create_relay_openai_text_model_for_id($model_id);
-        } elseif (function_exists('wanyesea_ai_create_custom_text_model_for_id')) {
-            $explicit = wanyesea_ai_create_custom_text_model_for_id($provider_id, $model_id);
-        }
+        $explicit = function_exists('wanyesea_ai_create_explicit_text_model_for_id')
+            ? wanyesea_ai_create_explicit_text_model_for_id($provider_id, $model_id)
+            : null;
 
         if ($explicit !== null) {
             $builder = $builder->usingModel($explicit);
@@ -703,7 +700,7 @@ function wanyesea_ai_ajax_zib_ai_seo_generate() {
         if (function_exists('zib_send_json_error')) {
             zib_send_json_error(__('AI SEO 功能未启用', 'wanyesea-ai'));
         }
-        wp_send_json_error(array('message' => __('AI SEO 功能未启用', 'wanyesea-ai')));
+        wp_send_json(array('error' => __('AI SEO 功能未启用', 'wanyesea-ai')));
     }
 
     if (function_exists('zib_ajax_wp_verify_nonce')) {
@@ -717,21 +714,21 @@ function wanyesea_ai_ajax_zib_ai_seo_generate() {
         if (function_exists('zib_send_json_error')) {
             zib_send_json_error(__('参数错误', 'wanyesea-ai'));
         }
-        wp_send_json_error(array('message' => __('参数错误', 'wanyesea-ai')));
+        wp_send_json(array('error' => __('参数错误', 'wanyesea-ai')));
     }
 
     if ($type === 'post' && !current_user_can('edit_post', $id)) {
         if (function_exists('zib_send_json_error')) {
             zib_send_json_error(__('权限不足', 'wanyesea-ai'));
         }
-        wp_send_json_error(array('message' => __('权限不足', 'wanyesea-ai')));
+        wp_send_json(array('error' => __('权限不足', 'wanyesea-ai')));
     }
 
     if ($type === 'term' && !current_user_can('edit_term', $id)) {
         if (function_exists('zib_send_json_error')) {
             zib_send_json_error(__('权限不足', 'wanyesea-ai'));
         }
-        wp_send_json_error(array('message' => __('权限不足', 'wanyesea-ai')));
+        wp_send_json(array('error' => __('权限不足', 'wanyesea-ai')));
     }
 
     $payload = wanyesea_ai_zib_seo_get_cached_response($type, $id);
@@ -740,5 +737,5 @@ function wanyesea_ai_ajax_zib_ai_seo_generate() {
         zib_send_json_success($payload);
     }
 
-    wp_send_json_success($payload);
+    wp_send_json(array_merge(array('error' => false), $payload));
 }

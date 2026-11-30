@@ -19,7 +19,16 @@ function wanyesea_ai_text_capable_provider_ids() {
         $ids = array_merge($ids, WanYesea_AI_Custom_Connectors::provider_ids());
     }
 
-    return apply_filters('wanyesea_ai_text_capable_provider_ids', array_values(array_unique($ids)));
+    $ids = apply_filters('wanyesea_ai_text_capable_provider_ids', array_values(array_unique($ids)));
+
+    // 供应商页关闭的厂商不再参与文本能力（测试页 / 官方预热 / 路由）。
+    if (class_exists('WanYesea_AI_Provider_Settings')) {
+        $ids = array_values(array_filter($ids, static function ($provider_id) {
+            return WanYesea_AI_Provider_Settings::is_enabled($provider_id);
+        }));
+    }
+
+    return $ids;
 }
 
 /**
@@ -58,6 +67,49 @@ function wanyesea_ai_ability_name_to_feature_id($ability_name) {
 }
 
 /**
+ * 按 Provider 构造显式文本模型（usingModel），避开 Registry 对 SupportedOption 的二次筛选。
+ *
+ * 优先级：官方 OpenAI 中转 → 统一网关 → 自定义 Connector。
+ *
+ * @param string $provider_id
+ * @param string $model_id
+ * @return object|null
+ */
+function wanyesea_ai_create_explicit_text_model_for_id($provider_id, $model_id) {
+    $provider_id = sanitize_key((string) $provider_id);
+    $model_id    = function_exists('wanyesea_ai_normalize_model_id')
+        ? wanyesea_ai_normalize_model_id($model_id)
+        : trim((string) $model_id);
+
+    if ($provider_id === '' || $model_id === '') {
+        return null;
+    }
+
+    if ($provider_id === 'openai'
+        && function_exists('wanyesea_ai_create_relay_openai_text_model_for_id')) {
+        $model = wanyesea_ai_create_relay_openai_text_model_for_id($model_id);
+        if ($model !== null) {
+            return $model;
+        }
+    }
+
+    if (function_exists('wanyesea_ai_create_gateway_text_model_for_id')
+        && class_exists('WanYesea_AI_Gateway_Settings', false)
+        && WanYesea_AI_Gateway_Settings::is_gateway_provider_id($provider_id)) {
+        $model = wanyesea_ai_create_gateway_text_model_for_id($provider_id, $model_id);
+        if ($model !== null) {
+            return $model;
+        }
+    }
+
+    if (function_exists('wanyesea_ai_create_custom_text_model_for_id')) {
+        return wanyesea_ai_create_custom_text_model_for_id($provider_id, $model_id);
+    }
+
+    return null;
+}
+
+/**
  * 将单个 provider/model 写入 Registry（中转 OpenAI 用 bindModelDependencies）。
  */
 function wanyesea_ai_registry_prime_model_pair($registry, $provider_id, $model_id) {
@@ -74,18 +126,8 @@ function wanyesea_ai_registry_prime_model_pair($registry, $provider_id, $model_i
         return;
     }
 
-    if ($provider_id === 'openai'
-        && function_exists('wanyesea_ai_relay_is_provider_active')
-        && wanyesea_ai_relay_is_provider_active('openai')
-        && function_exists('wanyesea_ai_create_relay_openai_text_model_for_id')
-        && wanyesea_ai_create_relay_openai_text_model_for_id($model_id) !== null) {
-        return;
-    }
-
-    if (function_exists('wanyesea_ai_create_custom_text_model_for_id')
-        && class_exists('WanYesea_AI_Custom_Connectors')
-        && WanYesea_AI_Custom_Connectors::is_custom_provider($provider_id)
-        && wanyesea_ai_create_custom_text_model_for_id($provider_id, $model_id) !== null) {
+    if (function_exists('wanyesea_ai_create_explicit_text_model_for_id')
+        && wanyesea_ai_create_explicit_text_model_for_id($provider_id, $model_id) !== null) {
         return;
     }
 
@@ -391,10 +433,26 @@ function wanyesea_ai_text_developer_model_pair_is_allowed($provider_id, $model_i
         return false;
     }
 
+    /*
+     * 自定义厂商：模型库有数据时，以管理员勾选启用的模型为权威白名单。
+     * 即使勾选结果为空，也表示管理员明确禁用了全部文本模型，不能放行。
+     * 只有模型库从未获取过数据时，才退回「未知清单」语义。
+     */
     if (class_exists('WanYesea_AI_Custom_Connectors')
         && WanYesea_AI_Custom_Connectors::is_custom_provider($provider_id)
-        && function_exists('wanyesea_ai_custom_provider_text_models_fallback_map')) {
-        return array_key_exists($model_id, wanyesea_ai_custom_provider_text_models_fallback_map($provider_id));
+        && function_exists('wanyesea_ai_custom_provider_known_text_model_ids')) {
+        if (class_exists('WanYesea_AI_Provider_Models')
+            && WanYesea_AI_Provider_Models::has_data($provider_id)) {
+            return in_array(
+                $model_id,
+                WanYesea_AI_Provider_Models::active_ids($provider_id, 'text'),
+                true
+            );
+        }
+
+        $known = wanyesea_ai_custom_provider_known_text_model_ids($provider_id);
+
+        return $known === array() || in_array($model_id, $known, true);
     }
 
     if (function_exists('wanyesea_ai_gateway_model_ids_for_capability')
@@ -442,10 +500,17 @@ function wanyesea_ai_sanitize_text_feature_developer_option($value) {
         );
     }
 
+    /*
+     * 只在**确实不能用**时才回退到厂商默认值。
+     *
+     * 早先这里把「不通过白名单」也当成「不能用」，于是白名单一旦过期（厂商下线
+     * 了 hint 里那个模型），管理员选的合法模型会被悄悄改写成那个不存在的 ID ——
+     * 设置页看着是保存成功了，实际存进去的是一个死模型，生成时 404。
+     * 出图模型仍要拒绝（文本实验不能用出图模型），但「不认识的模型」不该被改写。
+     */
     if ($model_id === ''
         || (function_exists('wanyesea_ai_is_image_only_model_id_for_provider')
-            && wanyesea_ai_is_image_only_model_id_for_provider($provider_id, $model_id))
-        || !wanyesea_ai_text_developer_model_pair_is_allowed($provider_id, $model_id)) {
+            && wanyesea_ai_is_image_only_model_id_for_provider($provider_id, $model_id))) {
         $model_id = function_exists('wanyesea_ai_get_text_model_hint_for_provider')
             ? wanyesea_ai_get_text_model_hint_for_provider($provider_id)
             : '';
@@ -512,8 +577,8 @@ function wanyesea_ai_bind_text_developer_model_for_ability($ability_name) {
         return;
     }
 
-    if (function_exists('wanyesea_ai_create_custom_text_model_for_id')) {
-        wanyesea_ai_create_custom_text_model_for_id($provider_id, $model_id);
+    if (function_exists('wanyesea_ai_create_explicit_text_model_for_id')) {
+        wanyesea_ai_create_explicit_text_model_for_id($provider_id, $model_id);
     }
 }
 

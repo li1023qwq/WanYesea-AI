@@ -91,7 +91,7 @@ final class WanYesea_AI_Connectors {
             add_action('delete_option_' . $option_name, array(__CLASS__, 'sync_back_on_delete'), 10, 1);
         }
 
-        add_action('wanyesea_ai_options_saved', array(__CLASS__, 'on_csf_saved'), 10, 1);
+        add_action('wanyesea_ai_options_saved', array(__CLASS__, 'on_options_saved'), 10, 1);
         add_action('init', array(__CLASS__, 'inject_ai_client_auth'), 21);
     }
 
@@ -193,7 +193,7 @@ final class WanYesea_AI_Connectors {
      * @param array<string, mixed> $data
      * @return array<string, mixed>
      */
-    public static function filter_csf_save($data, $instance) {
+    public static function filter_saved_options($data, $instance) {
         unset($instance);
         $old = get_option(wanyesea_ai_option_name(), array());
         if (!is_array($old)) {
@@ -224,9 +224,19 @@ final class WanYesea_AI_Connectors {
     }
 
     /**
+     * @deprecated 使用 filter_saved_options()。
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    public static function filter_csf_save($data, $instance) {
+        return self::filter_saved_options($data, $instance);
+    }
+
+    /**
      * @param array<string, mixed> $data
      */
-    public static function on_csf_saved($data) {
+    public static function on_options_saved($data) {
         if (!is_array($data)) {
             return;
         }
@@ -235,6 +245,15 @@ final class WanYesea_AI_Connectors {
             $key   = isset($data[$field]) ? trim((string) $data[$field]) : '';
             update_option($option_name, $key, false);
         }
+    }
+
+    /**
+     * @deprecated 使用 on_options_saved()。
+     *
+     * @param array<string, mixed> $data
+     */
+    public static function on_csf_saved($data) {
+        self::on_options_saved($data);
     }
 
     public static function inject_ai_client_auth() {

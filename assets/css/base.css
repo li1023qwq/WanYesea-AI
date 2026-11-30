@@ -1,0 +1,816 @@
+/**
+ * WanYesea-AI · AI 助手 · 前台降级基线（base）
+ * =====================================================================
+ * 这一层只解决一件事：**当主题不提供设计系统时，页面别散架**。
+ *
+ * 什么时候生效
+ * ---------------------------------------------------------------------
+ * 全部规则挂在 `body.wanyesea-fallback` 之下，而这个类由 PHP 在
+ * 「当前主题没有子比（Zibll）那套 CSS 变量与工具类」时挂到 <body>。
+ *
+ *   主题 = 子比          → 没有这个类 → 本文件 0 行生效，视觉一字不变
+ *   主题 = 默认/其它      → 挂上这个类 → 本文件接管
+ *
+ * 前缀为什么是 `body.wanyesea-fallback`（而不是 `.wanyesea-fallback`）
+ * ---------------------------------------------------------------------
+ * 默认主题对正文里的 a / img / table 有 `.entry-content a`（0,2,0）
+ * 这类规则，且主题样式总在插件样式之后输出。只写一个类会与它同分、
+ * 被后加载的主题压掉。`body.wanyesea-fallback` 是 (0,2,1)，稳稳压过，
+ * 且不必上 !important，从而给 WanYesea-UI 的前台层留出正常覆盖的余地。
+ *
+ * 加载顺序
+ * ---------------------------------------------------------------------
+ *   WanYesea-UI front-tokens → WanYesea-UI front → **base.css** → assets/wanyesea-ai-post-draft.css 等
+ * base 在插件自有样式之前，所以插件自己的规则永远赢；
+ * 装了 UI 插件时 UI 的前台层也在 base 之后，且选择器多一个类（(0,3,1)），
+ * 「UI 优先」由顺序 + 特异性双重保证。
+ *
+ * 本文件由 tools/build-base-css.py 生成，请勿手工编辑公共段。
+ * 改公共段 → 改 WanYesea-Lottery/assets/css/base.css 的 BEGIN/END 之间，
+ * 再跑一次生成脚本；插件专有部分在 tools/base-tail/WanYesea-AI.css。
+ * =====================================================================
+ */
+
+/* == WY-BASE-SHARED:BEGIN == */
+/*
+ * ---------------------------------------------------------------------
+ * 1. 主题变量垫片
+ *
+ * 插件前台 CSS 大量引用子比的 `--main-bg-color` / `--muted-2-color` 等。
+ * 主题不在时这些引用**整体失效**（CSS 变量未定义 = 该声明无效），
+ * 于是卡片没底、文字继承成黑、边框消失 —— 这就是「一团糟」的来源。
+ * 这里把子比那套变量按同样的名字补齐，取值走中性灰阶。
+ *
+ * 放在 body 上而不是 :root：继承链一样，但作用域天然限制在降级模式内。
+ * --------------------------------------------------------------------- */
+body.wanyesea-fallback {
+	--main-bg-color: #ffffff;
+	--main-color: #24292f;
+	--muted-2-color: #656d76;
+	--muted-3-color: #8c959f;
+	--muted-4-color: #a8b1bb;
+	--muted-bg-color: #f6f8fa;
+	--muted-bg-2-color: #eef1f5;
+	--main-border-color: rgba(27, 31, 36, 0.13);
+	--theme-color: #2f6fed;
+	--key-color: #2f6fed;
+	--main-radius: 10px;
+	--main-shadow: 0 6px 22px rgba(15, 23, 42, 0.08);
+	/* 子比主题里就是这个拼写（mian 而非 main），照抄，不要「顺手修正」 */
+	--mian-max-width: 1200px;
+
+	/* 语义色：给 `.c-*` 文字类用。取值按 WCAG AA 在白底上算过 */
+	--wy-fb-blue: #1a5fd0;
+	--wy-fb-red: #b3261e;
+	--wy-fb-green: #10704f;
+	--wy-fb-yellow: #8a5300;
+	--wy-fb-gray: #656d76;
+}
+
+/* ---------------------------------------------------------------------
+ * 2. 容器与布局
+ *
+ * 模板的根元素是 `<main class="container">`。子比的 `.container` 负责
+ * 居中与最大宽度；默认主题没有这个类，正文会横向铺满整个视口。
+ * --------------------------------------------------------------------- */
+body.wanyesea-fallback .container {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: var(--mian-max-width);
+	margin: 0 auto;
+	padding: 0 16px;
+}
+
+/* 子比用 .content-wrap / .content-layout 做「正文 + 侧栏」的浮动布局，
+   插件页面本身没有侧栏，降级时一律退成块级流，避免父容器高度塌陷。 */
+body.wanyesea-fallback .content-wrap,
+body.wanyesea-fallback .content-layout {
+	display: block;
+	float: none;
+	width: 100%;
+}
+
+body.wanyesea-fallback img {
+	max-width: 100%;
+	height: auto;
+}
+
+body.wanyesea-fallback .no-imgbox {
+	display: block;
+	width: 100%;
+	background: var(--muted-bg-2-color);
+	object-fit: cover;
+}
+
+body.wanyesea-fallback .fit-cover {
+	object-fit: cover;
+}
+
+/* ---------------------------------------------------------------------
+ * 3. 卡片 / 盒子
+ *
+ * `.zib-widget` + `.box-body` 是模板里出现最多的组合（卡片外壳 + 内边距）。
+ * --------------------------------------------------------------------- */
+body.wanyesea-fallback .zib-widget {
+	position: relative;
+	box-sizing: border-box;
+	margin-bottom: 16px;
+	background: var(--main-bg-color);
+	border: 1px solid var(--main-border-color);
+	border-radius: var(--main-radius);
+}
+
+body.wanyesea-fallback .box-body {
+	box-sizing: border-box;
+	padding: 16px;
+}
+
+body.wanyesea-fallback .theme-box {
+	box-sizing: border-box;
+	padding: 16px;
+	background: var(--main-bg-color);
+	border: 1px solid var(--main-border-color);
+	border-radius: var(--main-radius);
+}
+
+body.wanyesea-fallback .muted-box {
+	background: var(--muted-bg-color);
+	border-radius: var(--main-radius);
+}
+
+body.wanyesea-fallback .main-bg {
+	background: var(--main-bg-color);
+}
+
+body.wanyesea-fallback .main-shadow {
+	box-shadow: var(--main-shadow);
+}
+
+body.wanyesea-fallback .radius,
+body.wanyesea-fallback .radius8 {
+	border-radius: var(--main-radius);
+}
+
+body.wanyesea-fallback .title-h-left {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 12px;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.5;
+	color: var(--main-color);
+}
+
+body.wanyesea-fallback .title-h-left::before {
+	content: '';
+	flex: 0 0 auto;
+	width: 4px;
+	height: 16px;
+	border-radius: 2px;
+	background: var(--theme-color);
+}
+
+/* ---------------------------------------------------------------------
+ * 4. 按钮
+ *
+ * 子比：`.but` 是基础外观（浅底描边），`.jb-*` 叠实心色，`.hollow` 透明底。
+ * --------------------------------------------------------------------- */
+body.wanyesea-fallback .but {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	box-sizing: border-box;
+	min-height: 36px;
+	padding: 7px 16px;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.5;
+	color: var(--main-color);
+	text-align: center;
+	text-decoration: none;
+	background: var(--muted-bg-color);
+	border: 1px solid var(--main-border-color);
+	border-radius: var(--main-radius);
+	cursor: pointer;
+	white-space: nowrap;
+	transition: filter .15s ease, opacity .15s ease, background-color .15s ease;
+}
+
+body.wanyesea-fallback .but:hover {
+	filter: brightness(0.97);
+}
+
+body.wanyesea-fallback .but:disabled,
+body.wanyesea-fallback .but.disabled,
+body.wanyesea-fallback .but[disabled] {
+	opacity: .55;
+	cursor: not-allowed;
+	filter: none;
+}
+
+body.wanyesea-fallback .but.jb-blue {
+	color: #fff;
+	background: var(--wy-fb-blue);
+	border-color: var(--wy-fb-blue);
+}
+
+body.wanyesea-fallback .but.jb-red {
+	color: #fff;
+	background: var(--wy-fb-red);
+	border-color: var(--wy-fb-red);
+}
+
+body.wanyesea-fallback .but.jb-green {
+	color: #fff;
+	background: var(--wy-fb-green);
+	border-color: var(--wy-fb-green);
+}
+
+body.wanyesea-fallback .but.jb-yellow {
+	color: #fff;
+	background: var(--wy-fb-yellow);
+	border-color: var(--wy-fb-yellow);
+}
+
+body.wanyesea-fallback .but.hollow {
+	color: var(--main-color);
+	background: transparent;
+}
+
+body.wanyesea-fallback .but.btn-sm,
+body.wanyesea-fallback .but.btn-small {
+	min-height: 30px;
+	padding: 4px 10px;
+	font-size: 12.5px;
+}
+
+body.wanyesea-fallback .but.btn-block {
+	display: flex;
+	width: 100%;
+}
+
+/* 子比的「中等尺寸」按钮，模板里用在筛选栏 */
+body.wanyesea-fallback .but.but-average {
+	min-height: 32px;
+	padding: 5px 12px;
+	font-size: 13px;
+}
+
+/* 模板里 `but` 常与 `c-*` 同用（浅底 + 彩色字），故 `.c-*` 必须排在后面 */
+body.wanyesea-fallback .c-blue {
+	color: var(--wy-fb-blue);
+}
+
+body.wanyesea-fallback .c-red {
+	color: var(--wy-fb-red);
+}
+
+body.wanyesea-fallback .c-green {
+	color: var(--wy-fb-green);
+}
+
+body.wanyesea-fallback .c-yellow {
+	color: var(--wy-fb-yellow);
+}
+
+body.wanyesea-fallback .c-gray {
+	color: var(--wy-fb-gray);
+}
+
+body.wanyesea-fallback .muted-2-color {
+	color: var(--muted-2-color);
+}
+
+body.wanyesea-fallback .muted-3-color {
+	color: var(--muted-3-color);
+}
+
+body.wanyesea-fallback .muted-4-color {
+	color: var(--muted-4-color);
+}
+
+body.wanyesea-fallback a.muted-2-color:hover,
+body.wanyesea-fallback a.muted-3-color:hover {
+	color: var(--theme-color);
+}
+
+body.wanyesea-fallback .opacity8 {
+	opacity: .8;
+}
+
+body.wanyesea-fallback .font-bold {
+	font-weight: 700;
+}
+
+body.wanyesea-fallback .text-ellipsis {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+body.wanyesea-fallback .text-center {
+	text-align: center;
+}
+
+body.wanyesea-fallback .text-left {
+	text-align: left;
+}
+
+body.wanyesea-fallback .text-right {
+	text-align: right;
+}
+
+/* ---------------------------------------------------------------------
+ * 5. 布局与定位工具类
+ * --------------------------------------------------------------------- */
+body.wanyesea-fallback .hide {
+	display: none !important;
+}
+
+body.wanyesea-fallback .flex {
+	display: flex;
+}
+
+body.wanyesea-fallback .flex.ac,
+body.wanyesea-fallback .ac {
+	align-items: center;
+}
+
+body.wanyesea-fallback .jc {
+	justify-content: center;
+}
+
+body.wanyesea-fallback .jsb {
+	justify-content: space-between;
+}
+
+body.wanyesea-fallback .flex-wrap {
+	flex-wrap: wrap;
+}
+
+body.wanyesea-fallback .flex1 {
+	flex: 1 1 0%;
+	min-width: 0;
+}
+
+body.wanyesea-fallback .min-width-0 {
+	min-width: 0;
+}
+
+body.wanyesea-fallback .relative {
+	position: relative;
+}
+
+body.wanyesea-fallback .absolute {
+	position: absolute;
+}
+
+body.wanyesea-fallback .fixed {
+	position: fixed;
+}
+
+body.wanyesea-fallback .abs-center {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+}
+
+body.wanyesea-fallback .inline-block {
+	display: inline-block;
+}
+
+/* ---------------------------------------------------------------------
+ * 6. 间距与字号工具类（模板实际用到的那一档，未用到的刻意不补）
+ * --------------------------------------------------------------------- */
+body.wanyesea-fallback .mb0 {
+	margin-bottom: 0;
+}
+
+body.wanyesea-fallback .mb4 {
+	margin-bottom: 4px;
+}
+
+body.wanyesea-fallback .mb6 {
+	margin-bottom: 6px;
+}
+
+body.wanyesea-fallback .mb10 {
+	margin-bottom: 10px;
+}
+
+body.wanyesea-fallback .mb12 {
+	margin-bottom: 12px;
+}
+
+body.wanyesea-fallback .mb20 {
+	margin-bottom: 20px;
+}
+
+body.wanyesea-fallback .mt3 {
+	margin-top: 3px;
+}
+
+body.wanyesea-fallback .mt4 {
+	margin-top: 4px;
+}
+
+body.wanyesea-fallback .mt6 {
+	margin-top: 6px;
+}
+
+body.wanyesea-fallback .mt8 {
+	margin-top: 8px;
+}
+
+body.wanyesea-fallback .mt10 {
+	margin-top: 10px;
+}
+
+body.wanyesea-fallback .mt12 {
+	margin-top: 12px;
+}
+
+body.wanyesea-fallback .mt15 {
+	margin-top: 15px;
+}
+
+body.wanyesea-fallback .mt16 {
+	margin-top: 16px;
+}
+
+body.wanyesea-fallback .mt20 {
+	margin-top: 20px;
+}
+
+body.wanyesea-fallback .ml3 {
+	margin-left: 3px;
+}
+
+body.wanyesea-fallback .ml6 {
+	margin-left: 6px;
+}
+
+body.wanyesea-fallback .ml10 {
+	margin-left: 10px;
+}
+
+body.wanyesea-fallback .mr3 {
+	margin-right: 3px;
+}
+
+body.wanyesea-fallback .mr4 {
+	margin-right: 4px;
+}
+
+body.wanyesea-fallback .mr6 {
+	margin-right: 6px;
+}
+
+body.wanyesea-fallback .mr10 {
+	margin-right: 10px;
+}
+
+body.wanyesea-fallback .padding-10 {
+	padding: 10px;
+}
+
+body.wanyesea-fallback .padding-20 {
+	padding: 20px;
+}
+
+body.wanyesea-fallback .padding-30 {
+	padding: 30px;
+}
+
+body.wanyesea-fallback .padding-40 {
+	padding: 40px;
+}
+
+body.wanyesea-fallback .padding-lg {
+	padding: 24px;
+}
+
+body.wanyesea-fallback .pt16 {
+	padding-top: 16px;
+}
+
+body.wanyesea-fallback .em09 {
+	font-size: .9em;
+}
+
+body.wanyesea-fallback .em12 {
+	font-size: 1.2em;
+}
+
+body.wanyesea-fallback .em14 {
+	font-size: 1.4em;
+}
+
+body.wanyesea-fallback .em16 {
+	font-size: 1.6em;
+}
+
+body.wanyesea-fallback .em18 {
+	font-size: 1.8em;
+}
+
+body.wanyesea-fallback .em3x {
+	font-size: 3em;
+}
+
+body.wanyesea-fallback .px13 {
+	font-size: 13px;
+}
+
+/* ---------------------------------------------------------------------
+ * 7. 表单控件（模板里出现 .form-control / .form-select，来自 Bootstrap）
+ * --------------------------------------------------------------------- */
+body.wanyesea-fallback .form-control,
+body.wanyesea-fallback .form-select,
+body.wanyesea-fallback input[type="text"],
+body.wanyesea-fallback input[type="number"],
+body.wanyesea-fallback input[type="search"],
+body.wanyesea-fallback input[type="url"],
+body.wanyesea-fallback select,
+body.wanyesea-fallback textarea {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+	min-height: 38px;
+	padding: 7px 12px;
+	font-family: inherit;
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--main-color);
+	background: var(--main-bg-color);
+	border: 1px solid var(--main-border-color);
+	border-radius: var(--main-radius);
+}
+
+body.wanyesea-fallback .form-control:focus,
+body.wanyesea-fallback .form-select:focus,
+body.wanyesea-fallback input:focus,
+body.wanyesea-fallback select:focus,
+body.wanyesea-fallback textarea:focus {
+	outline: none;
+	border-color: var(--theme-color);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-color) 22%, transparent);
+}
+
+body.wanyesea-fallback .form-select,
+body.wanyesea-fallback select {
+	width: auto;
+	min-width: 120px;
+	cursor: pointer;
+}
+
+body.wanyesea-fallback input[type="checkbox"],
+body.wanyesea-fallback input[type="radio"] {
+	width: auto;
+	min-height: 0;
+}
+
+/* ---------------------------------------------------------------------
+ * 8. 徽章 / 标签
+ * --------------------------------------------------------------------- */
+body.wanyesea-fallback .badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 8px;
+	font-size: 12px;
+	line-height: 1.7;
+	color: var(--muted-2-color);
+	background: var(--muted-bg-color);
+	border-radius: 999px;
+	white-space: nowrap;
+}
+
+body.wanyesea-fallback .badge--on-dark {
+	color: #fff;
+	background: rgba(255, 255, 255, .18);
+}
+
+body.wanyesea-fallback .tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 10px;
+	font-size: 12.5px;
+	line-height: 1.7;
+	color: var(--muted-2-color);
+	background: var(--muted-bg-color);
+	border: 1px solid transparent;
+	border-radius: 999px;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+body.wanyesea-fallback a.tag:hover {
+	color: var(--theme-color);
+	border-color: var(--theme-color);
+}
+
+/* ---------------------------------------------------------------------
+ * 9. 空态 / 提示条
+ * --------------------------------------------------------------------- */
+body.wanyesea-fallback .notice {
+	box-sizing: border-box;
+	padding: 12px 14px;
+	color: var(--main-color);
+	background: var(--muted-bg-color);
+	border: 1px solid var(--main-border-color);
+	border-left: 4px solid var(--theme-color);
+	border-radius: var(--main-radius);
+}
+
+/* ---------------------------------------------------------------------
+ * 10. 正文排版
+ *
+ * 插件把用户内容塞进 `.wp-posts-content` 渲染（子比的正文容器）。
+ * 默认主题没有这个类，图片会顶出容器、列表丢缩进。
+ * --------------------------------------------------------------------- */
+body.wanyesea-fallback .wp-posts-content,
+body.wanyesea-fallback .entry-content,
+body.wanyesea-fallback .article-content {
+	font-size: 15px;
+	line-height: 1.75;
+	color: var(--main-color);
+	word-break: break-word;
+}
+
+body.wanyesea-fallback .wp-posts-content > *:first-child,
+body.wanyesea-fallback .entry-content > *:first-child {
+	margin-top: 0;
+}
+
+body.wanyesea-fallback .wp-posts-content > *:last-child,
+body.wanyesea-fallback .entry-content > *:last-child {
+	margin-bottom: 0;
+}
+
+body.wanyesea-fallback .wp-posts-content img,
+body.wanyesea-fallback .entry-content img {
+	max-width: 100%;
+	height: auto;
+	border-radius: var(--main-radius);
+}
+
+body.wanyesea-fallback .wp-posts-content ul,
+body.wanyesea-fallback .wp-posts-content ol {
+	margin: 0 0 1em;
+	padding-left: 1.6em;
+	list-style: revert;
+}
+
+body.wanyesea-fallback .wp-posts-content blockquote {
+	margin: 1em 0;
+	padding: 8px 16px;
+	color: var(--muted-2-color);
+	background: var(--muted-bg-color);
+	border-left: 4px solid var(--main-border-color);
+	border-radius: 0 var(--main-radius) var(--main-radius) 0;
+}
+
+body.wanyesea-fallback .wp-posts-content pre {
+	overflow: auto;
+	padding: 12px 14px;
+	background: var(--muted-bg-2-color);
+	border-radius: var(--main-radius);
+}
+
+body.wanyesea-fallback .wp-posts-content table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+body.wanyesea-fallback .wp-posts-content th,
+body.wanyesea-fallback .wp-posts-content td {
+	padding: 8px 10px;
+	border: 1px solid var(--main-border-color);
+}
+
+body.wanyesea-fallback .wp-posts-content th {
+	background: var(--muted-bg-color);
+}
+
+/* ---------------------------------------------------------------------
+ * 11. 模态框外壳（模板用 Bootstrap 的 .modal 结构，默认主题无 Bootstrap）
+ * --------------------------------------------------------------------- */
+body.wanyesea-fallback .modal {
+	position: fixed;
+	inset: 0;
+	z-index: 1050;
+	display: none;
+	overflow-x: hidden;
+	overflow-y: auto;
+}
+
+body.wanyesea-fallback .modal.show,
+body.wanyesea-fallback .modal.in {
+	display: block;
+}
+
+body.wanyesea-fallback .modal-dialog {
+	box-sizing: border-box;
+	width: auto;
+	max-width: 560px;
+	margin: 60px auto;
+	padding: 0 16px;
+}
+
+body.wanyesea-fallback .modal-content {
+	background: var(--main-bg-color);
+	border: 1px solid var(--main-border-color);
+	border-radius: var(--main-radius);
+	box-shadow: 0 12px 36px rgba(15, 23, 42, .22);
+}
+
+body.wanyesea-fallback .modal-header,
+body.wanyesea-fallback .modal-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 14px 16px;
+}
+
+body.wanyesea-fallback .modal-header {
+	border-bottom: 1px solid var(--main-border-color);
+}
+
+body.wanyesea-fallback .modal-footer {
+	border-top: 1px solid var(--main-border-color);
+}
+
+body.wanyesea-fallback .modal-body {
+	padding: 16px;
+}
+
+body.wanyesea-fallback .modal-buts {
+	display: flex;
+	gap: 10px;
+	justify-content: flex-end;
+}
+
+/* ---------------------------------------------------------------------
+ * 12. 小屏
+ * --------------------------------------------------------------------- */
+@media (max-width: 782px) {
+	body.wanyesea-fallback .container {
+		padding: 0 12px;
+	}
+
+	body.wanyesea-fallback .hide-sm {
+		display: none;
+	}
+
+	body.wanyesea-fallback .padding-30,
+	body.wanyesea-fallback .padding-40,
+	body.wanyesea-fallback .padding-lg {
+		padding: 16px;
+	}
+
+	body.wanyesea-fallback .modal-dialog {
+		margin: 24px auto;
+	}
+}
+/* == WY-BASE-SHARED:END == */
+
+/* =====================================================================
+ * 插件专有降级（WanYesea-AI）
+ *
+ * 本插件的前台产出只有两处：正文末尾的 AI 提示条（post-notice）、
+ * 以及编辑器里的两个弹窗（post-draft / comment-reply）。
+ * 弹窗是自带配色、固定定位的浮层，本来就不依赖主题；
+ * 提示条则拼在正文里，用到了 .em09 / .muted-3-color / .ml3 / .c-blue
+ * 这几个子比工具类 —— 公共段已经给了它们。
+ *
+ * 这里只补公共段管不到的两处。
+ * ===================================================================== */
+
+/* 提示条被塞进子比的 .posts-copyright（版权行）里，左右分栏。
+   默认主题没有这个类，降级时给它一个块级容器，免得被正文的行内样式挤扁。 */
+body.wanyesea-fallback .posts-copyright {
+	display: block;
+	width: 100%;
+	margin-top: 12px;
+	padding-top: 12px;
+	border-top: 1px solid var(--main-border-color);
+}
+
+body.wanyesea-fallback .flex0 {
+	flex: 0 0 auto;
+}
+
+/* 提示条本体：模板给的是 `.em09.muted-3-color` 这类纯文字，
+   默认主题下贴着正文右边缘会看不出是提示。降级时给它一块浅底。 */
+body.wanyesea-fallback .wanyesea-ai-post-notice {
+	padding: 6px 10px;
+	color: var(--muted-2-color);
+	background: var(--muted-bg-color);
+	border-radius: 6px;
+}
